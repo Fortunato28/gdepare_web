@@ -62,5 +62,6 @@
   "entertainment.concerts_events":{"en":"Concerts & events","ru":"Концерты и события","sr":"Концерти и догађаји","sr_latn":"Koncerti i događaji"},
   "entertainment.games":{"en":"Games","ru":"Игры","sr":"Игре","sr_latn":"Igre"},
   "entertainment.bars_nightlife":{"en":"Bars & nightlife","ru":"Бары и ночная жизнь","sr":"Барови и ноћни живот","sr_latn":"Barovi i noćni život"},
-  "cafes_restaurants.drinks":{"en":"Drinks","ru":"Напитки","sr":"Пића","sr_latn":"Pića"}
+  "cafes_restaurants.drinks":{"en":"Drinks","ru":"Напитки","sr":"Пића","sr_latn":"Pića"},
+  "travel.accommodation":{"en":"Accommodation","ru":"Жильё","sr":"Смештај","sr_latn":"Smeštaj"}
 }

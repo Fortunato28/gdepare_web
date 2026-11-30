@@ -35,6 +35,7 @@ export function ExpenseRow({ r }: { r: ListRow }) {
   if (r.accountName) chips.push({ text: `${r.accountIcon ?? ''} ${r.accountName}`.trim(), color: r.accountColor })
   if (r.recurringId != null || r.source === 'RECURRING') chips.push({ text: '🔁 ' + t('recurring') })
   if (r.source === 'WALLET') chips.push({ text: '💳 ' + t('no_receipt') })
+  if (r.source === 'EMAIL') chips.push({ text: '✉️ ' + t('from_email') })
   if (r.type === 'REFUND') chips.push({ text: '↩ ' + t('refund') })
   if (r.status === 'PENDING') chips.push({ text: t('status_pending'), warn: true })
   if (r.status === 'FAILED') chips.push({ text: t('status_failed'), warn: true })
