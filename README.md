@@ -1,0 +1,68 @@
+# GdePare for the web (iPhone, Android, computers)
+
+<img src="public/icons/icon.svg" width="96" align="right" alt="">
+
+The web version of [GdePare](https://github.com/Fortunato28/gdepare), an expense tracker built around
+Serbian fiscal receipts. It is made for iPhone, where installing an app outside the App Store isn't
+possible for free: open the page in Safari, tap **Share → Add to Home Screen**, and it works like an
+app, offline, with its own icon. It works the same on Android and on computers.
+
+**Open it:** https://fortunato28.github.io/gdepare-web/
+
+Your data stays on your device, in the browser's storage. See [PRIVACY.md](PRIVACY.md).
+
+## Same data as the Android app
+
+The database is the Android app's own SQLite schema (Room schema 16). A fresh install starts from
+`public/template.db`, which the Android app's code generates (same tables, starter categories and
+Room identity). So **an export from one app restores in the other**: Settings → Export & restore.
+Both directions are tested (see below).
+
+## What works
+
+- Expenses for the month by day, earlier months, totals by currency
+- Manual expenses: name, amount, currency, date and time, account, category grid (most used first,
+  subcategories), "✨ Auto" (your rule for that name)
+- Receipt details: products, categories (changing one makes a rule, as on Android), company, photos
+- Categories: add, rename, icon, colour, subcategories
+- Trash (nothing is deleted for good), privacy mode (amounts blurred), English / Russian / Serbian
+  (Cyrillic and Latin), dark and light theme
+- Export and restore in the Android format; the replaced data is kept aside and can be brought back
+- Works offline (service worker)
+
+## Coming next
+
+Camera with automatic QR scanning, downloading receipts from the tax office (needs a small relay: the
+tax office's site doesn't allow web pages to read it), statistics, exchange rates, accounts,
+recurring expenses, automatic categories (dictionary, shared catalog, AI with your own key), reading
+receipts from photos.
+
+**Not possible on iPhone, in any app:** catching card payments from wallet notifications (iOS doesn't
+let apps read other apps' notifications) and notifications at a set time.
+
+## Build and test
+
+```sh
+npm ci
+npm run dev          # http://localhost:5173
+npm test             # unit tests
+npm run build
+npx playwright install chromium
+npx playwright test  # in a browser with an iPhone-sized screen; BROWSERS=webkit for Safari's engine
+```
+
+CI runs the browser tests in Chromium on Linux and in WebKit on macOS, then publishes `dist/` to
+GitHub Pages.
+
+Regenerate the starting database after an Android schema change (in the Android repository):
+
+```sh
+GDEPARE_WEB_TEMPLATE=../GdePare_IOS/src/data-out ./gradlew testDebugUnitTest --tests '*WebTemplateExport*'
+# then: template.db -> public/, starter-names.json -> src/data/
+```
+
+`tests/fixtures/android-export.zip` is an export made by the Android app's code (made-up data).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

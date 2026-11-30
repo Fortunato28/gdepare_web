@@ -1,0 +1,42 @@
+import { render } from 'preact'
+import './styles.css'
+import { openDatabase, all, write, run, onReplaced } from './lib/db'
+import { prefs, onPrefs } from './lib/prefs'
+import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
+import { App } from './app'
+
+function applyLang() {
+  const l: Lang = prefs.lang === 'system' ? systemLang() : prefs.lang
+  setLang(l)
+  // Starter categories follow the language, unless I renamed them (Android: StarterNames.apply).
+  const renames = starterRenames(all<{ id: number; stableKey: string | null; name: string }>(
+    'SELECT id, stableKey, name FROM categories WHERE stableKey IS NOT NULL'), lang())
+  if (renames.length) write(() => renames.forEach(([id, name]) => run('UPDATE categories SET name = ? WHERE id = ?', [name, id])))
+}
+
+function applyTheme() {
+  const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0F1513' : '#F5FBF7')
+}
+
+async function start() {
+  const root = document.getElementById('app')!
+  applyTheme()
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme)
+  try {
+    await openDatabase()
+  } catch (e) {
+    root.textContent = 'GdePare could not open its storage: ' + String(e)
+    return
+  }
+  applyLang()
+  onPrefs(() => { applyTheme(); applyLang() })
+  onReplaced(applyLang)
+  // Ask the browser not to clear our data when space runs low (Safari may still, if the app is removed).
+  void navigator.storage?.persist?.()
+  render(<App />, root)
+  if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')
+}
+
+void start()
