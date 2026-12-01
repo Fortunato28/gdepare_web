@@ -5,6 +5,7 @@ import { aiSettings, PROVIDERS, listModels, testAi, type Provider } from '../lib
 import { autoCategorize } from '../lib/autocat'
 import { all } from '../lib/db'
 import { SwitchRow } from './Settings'
+import { catalogShare } from '../lib/catalogShare'
 
 /** AI with your own key (Android: AutoCategoriesScreen, AI part). Off by default. */
 export function AiSettings() {
@@ -29,6 +30,11 @@ export function AiSettings() {
     <>
       <TopBar title={t('ai_title')} />
       <main class="content">
+        <div class="group">
+          <SwitchRow emoji="🤝" color={0xFF66BB6A} title={t('share_corrections')} sub={t('share_corrections_text')} checked={catalogShare.enabled}
+            onChange={(v) => { catalogShare.enabled = v; refresh() }} />
+        </div>
+        {catalogShare.lastStatus && <p class="muted small">{catalogShare.lastStatus}</p>}
         <p class="muted small">{t('ai_hint')}</p>
         <label class="field"><span>{t('ai_provider')}</span>
           <select class="input" value={p ?? ''} onChange={(e) => {

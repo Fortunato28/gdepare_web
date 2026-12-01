@@ -4,6 +4,7 @@ import { normalizeName } from './serbian'
 import { converter, type Converter } from './rates'
 import { dayKey } from './time'
 import { dictionaryKey, guessShopName } from './autocat'
+import { queueCorrection } from './catalogShare'
 
 export interface Category {
   id: number; name: string; parentId: number | null; color: number | null; icon: string | null
@@ -188,6 +189,9 @@ export function setItemCategory(itemId: number, categoryId: number): void {
     run(`UPDATE items SET categoryId = ?, categorySource = 'RULE' WHERE normalizedName = ? AND id != ?
       AND (categoryId IS NULL OR categorySource IN ('RULE', 'AUTO'))`, [categoryId, pattern, itemId])
   })
+  // My correction teaches the shared catalog too (real product names only).
+  const n = scalar('SELECT normalizedName FROM items WHERE id = ?', [itemId])
+  if (n != null) queueCorrection(String(n), categoryId)
 }
 
 /** "✨ Auto" in manual entry: my rule for this name, then the product dictionary, then the shop dictionary (Android: guessByName). */
@@ -377,6 +381,7 @@ export function categorizeName(normalizedName: string, categoryId: number): void
     run(`UPDATE items SET categoryId = ?, categorySource = 'RULE' WHERE normalizedName = ?
       AND (categoryId IS NULL OR categorySource IN ('RULE', 'AUTO'))`, [categoryId, normalizedName])
   })
+  queueCorrection(normalizedName, categoryId)
 }
 
 /** Receipts that need a look: download waiting or failed, no QR, read from a photo. */

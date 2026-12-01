@@ -9,6 +9,7 @@ import productDictionary from '../data/product-dictionary.json'
 import merchantDictionary from '../data/merchant-categories.json'
 import { aiSettings, categorize, classifyShops, pauseAfter } from './ai'
 import { cleanShop } from './money'
+import { queueCorrection } from './catalogShare'
 
 // ---- Built-in dictionary (the same data as on Android) ----
 
@@ -338,7 +339,13 @@ export function autoCategorize(online = navigator.onLine, forceAi = false): Prom
             }), cats, examples)
             write(() => batch.forEach(([name, items], j) => run("INSERT INTO products (normalizedName, source, categoryKey, productName, updatedAt) VALUES (?, 'AI', ?, ?, ?)",
               [name, answers.get(j) ?? null, items[0].name, Date.now()])))
-            batch.forEach(([, items], j) => items.forEach((it) => { if (set(it, answers.get(j) ?? null)) handled.add(it.id) }))
+            batch.forEach(([name, items], j) => {
+              items.forEach((it) => { if (set(it, answers.get(j) ?? null)) handled.add(it.id) })
+              // The AI's answer counts half in the shared catalog (real product names only).
+              const k = answers.get(j)
+              const c = k ? categoryForKey(k) : null
+              if (c != null) queueCorrection(name, c, 'ai')
+            })
           }
           aiSettings.lastStatus = `OK: ${ask.size} product(s) asked`
           aiSettings.pausedUntil = 0
