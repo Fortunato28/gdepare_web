@@ -12,6 +12,7 @@ test('recurring: started in the past, the missed months are added once; editing 
   await page.locator('#amount').fill('1299')
   await page.locator('button.input').click()
   await page.getByRole('dialog').getByRole('button', { name: /Subscriptions/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await page.locator('input[type=date]').first().fill('2026-10-05')
   await expect(page.getByText(/payments since then will be added/)).toBeVisible()
   await page.getByRole('button', { name: 'Save' }).first().click()

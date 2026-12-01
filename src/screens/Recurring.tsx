@@ -120,9 +120,14 @@ export function RecurringEditor({ id, fromReceipt }: { id: number | null; fromRe
         {id && <p class="center"><button class="btn danger" onClick={() => setConfirmDelete(true)}>{t('delete')}</button></p>}
       </main>
       {picking && (
-        <Dialog title={t('category')} onClose={() => setPicking(false)} actions={<button class="text-btn" onClick={() => setPicking(false)}>{t('cancel')}</button>}>
+        <Dialog title={t('category')} onClose={() => setPicking(false)} actions={<button class="text-btn" onClick={() => setPicking(false)}>{t('done')}</button>}>
           <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
-            <CategoryPicker value={r.categoryId || null} onChange={(v) => { if (typeof v === 'number') { set({ categoryId: v }); setPicking(false) } }} />
+            <CategoryPicker value={r.categoryId || null} create onChange={(v) => {
+              if (typeof v !== 'number') return
+              set({ categoryId: v })
+              // A subcategory is the final choice; a category opens to offer its subcategories (then Done).
+              if (category(v)?.parentId != null) setPicking(false)
+            }} />
           </div>
         </Dialog>
       )}

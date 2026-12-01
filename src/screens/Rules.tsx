@@ -35,7 +35,7 @@ export function Rules() {
       {editing && (
         <Dialog title={name(editing)} onClose={() => setEditing(null)} actions={<button class="text-btn" onClick={() => setEditing(null)}>{t('cancel')}</button>}>
           <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
-            <CategoryPicker value={editing.categoryId} selectOnOpen={false} onChange={(v) => {
+            <CategoryPicker value={editing.categoryId} selectOnOpen={false} create onChange={(v) => {
               if (typeof v === 'number') { setRuleCategory(editing.id, v); setEditing(null) }
             }} />
           </div>

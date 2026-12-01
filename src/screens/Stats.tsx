@@ -167,11 +167,11 @@ export function Stats() {
           <>
             <Block title={t('over_time')}><Columns data={s.buckets} currency={currency} label={t('over_time')} /></Block>
 
-            <Block title={drilled ? drilled.name : t('by_category')} action={drilled && <button class="text-btn" onClick={() => setDrill(null)}>‹ {t('all_categories')}</button>}>
+            <Block title={drilled ? drilled.name : t('by_category')} action={drilled && <span><button class="text-btn" onClick={() => navigate(`/category/${drilled.id}?from=${period.from}&to=${period.to}`)}>{t('see_expenses')}</button><button class="text-btn" onClick={() => setDrill(null)}>‹ {t('all_categories')}</button></span>}>
               {s.categories.map((c) => (
                 <ShareRow icon={c.icon} color={c.color} name={c.name || t('uncategorized')} amount={c.amount} currency={currency}
                   fraction={c.amount / catTotal} sub={`${Math.round(c.amount * 100 / catTotal)}%`}
-                  onClick={c.hasChildren && c.key != null ? () => setDrill(c.key) : c.key == null ? () => navigate('/uncategorized') : undefined} />
+                  onClick={c.hasChildren && c.key != null && drill == null ? () => setDrill(c.key) : () => navigate(`/category/${c.key ?? 'none'}?from=${period.from}&to=${period.to}`)} />
               ))}
             </Block>
 

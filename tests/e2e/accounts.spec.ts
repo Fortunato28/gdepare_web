@@ -102,6 +102,7 @@ test('inbox: a product nothing recognises gets a category in one tap (a rule); n
   await page.getByText('Products without a category: 1').click()
   await page.getByText('Zork widget').click()
   await page.getByRole('dialog').getByRole('button', { name: /Electronics/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'All: Electronics' }).click()
   await expect(page.getByText('Everything has a category')).toBeVisible()
   await page.goto('./#/rules')
   await expect(page.getByText('zork widget')).toBeVisible()

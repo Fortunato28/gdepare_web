@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { TopBar, PrivacyButton, Amount, Dialog, snackbar, SnackbarHost } from '../components'
 import { CategoryPicker } from '../CategoryPicker'
-import { receipt, itemsOf, storeOf, deleteExpense, restoreExpense, setItemCategory, signed, accounts, setReceiptAccount, type Item } from '../lib/repo'
+import { receipt, itemsOf, storeOf, deleteExpense, restoreExpense, setItemCategory, forgetItemCategory, signed, accounts, setReceiptAccount, type Item } from '../lib/repo'
 import { all, one } from '../lib/db'
 import { idb } from '../lib/idb'
 import { t, locale, isKey } from '../lib/i18n'
@@ -10,6 +10,7 @@ import { useDb, navigate, back, argb } from '../lib/ui'
 import { ZONE } from '../lib/time'
 import { retryDownload, fetchReceipt, attachPhoto } from '../lib/capture'
 import { readPhotos, isReading, onReading, confirmReading } from '../lib/photoReading'
+import { autoCategorize } from '../lib/autocat'
 import { toJpeg } from '../lib/qr'
 
 function Photo({ path }: { path: string }) {
@@ -144,9 +145,12 @@ export function ReceiptView({ id }: { id: number }) {
       {picking && (
         <Dialog title={picking.name} onClose={() => setPicking(null)} actions={<button class="text-btn" onClick={() => setPicking(null)}>{t('cancel')}</button>}>
           <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
-            <CategoryPicker value={picking.categoryId} selectOnOpen={false} onChange={(v) => {
-              if (typeof v === 'number') { setItemCategory(picking.id, v); setPicking(null) }
-            }} />
+            <CategoryPicker value={picking.categoryId} selectOnOpen={false} create
+              auto={picking.normalizedName ? { hint: t('auto_again_hint') } : undefined} onChange={(v) => {
+                if (typeof v === 'number') setItemCategory(picking.id, v)
+                else { forgetItemCategory(picking.id); void autoCategorize(true, true) }
+                setPicking(null)
+              }} />
           </div>
         </Dialog>
       )}

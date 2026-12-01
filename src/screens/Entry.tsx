@@ -106,7 +106,7 @@ export function Entry({ editId }: { editId?: number }) {
         {!fiscal && (
           <div class="field">
             <span class={errors.category ? 'err' : ''}>{t('category')}</span>
-            <CategoryPicker value={d.category} onChange={(v) => update({ category: v })}
+            <CategoryPicker value={d.category} create onChange={(v) => update({ category: v })}
               auto={existing ? undefined : { hint: categoryLabel(guess) }} />
           </div>
         )}

@@ -78,7 +78,7 @@ export function Uncategorized() {
         <Dialog title={picking.name} onClose={() => setPicking(null)} actions={<button class="text-btn" onClick={() => setPicking(null)}>{t('cancel')}</button>}>
           <p class="muted small">{t('rule_will_apply')}</p>
           <div style={{ maxHeight: '55vh', overflow: 'auto' }}>
-            <CategoryPicker value={null} selectOnOpen={false} onChange={(v) => {
+            <CategoryPicker value={null} selectOnOpen={false} create onChange={(v) => {
               if (typeof v === 'number') { categorizeName(picking.normalizedName, v); setPicking(null) }
             }} />
           </div>

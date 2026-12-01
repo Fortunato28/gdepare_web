@@ -384,3 +384,47 @@ export function problemReceipts(): ListRow[] {
   return all<ListRow>(`${LIST} WHERE r.deletedAt IS NULL AND r.status IN ('FAILED', 'NO_QR', 'PENDING', 'RECOGNIZED')
     ORDER BY occurredAt DESC, r.id DESC`)
 }
+
+/** All categories, archived ones too (the categories screen). */
+export function allCategories(): Category[] {
+  return all<Category>('SELECT * FROM categories ORDER BY archived, position, id')
+}
+
+/** Archived: hidden from pickers; its expenses keep it. */
+export function setCategoryArchived(id: number, archived: boolean): void {
+  write(() => run('UPDATE categories SET archived = ? WHERE id = ?', [archived ? 1 : 0, id]))
+}
+
+/** Its products, rules and recurring expenses move to [moveTo] (Android: CategoryDao.delete). Not with subcategories. */
+export function deleteCategory(id: number, moveTo: number): void {
+  if (id === moveTo) throw new Error('same category')
+  write(() => {
+    if (Number(scalar('SELECT COUNT(*) FROM categories WHERE parentId = ?', [id])) > 0) throw new Error('has subcategories')
+    run('UPDATE items SET categoryId = ? WHERE categoryId = ?', [moveTo, id])
+    run('UPDATE category_rules SET categoryId = ? WHERE categoryId = ?', [moveTo, id])
+    run('UPDATE recurring_expenses SET categoryId = ? WHERE categoryId = ?', [moveTo, id])
+    run('DELETE FROM categories WHERE id = ?', [id])
+  })
+}
+
+/** "✨ Auto" on a product: my rule for its name and the AI's earlier answer are forgotten, to decide again. */
+export function forgetItemCategory(itemId: number): void {
+  write(() => {
+    const n = scalar('SELECT normalizedName FROM items WHERE id = ?', [itemId])
+    if (n != null) {
+      run('DELETE FROM category_rules WHERE pattern = ?', [n])
+      run("DELETE FROM products WHERE normalizedName = ? AND source = 'AI'", [n])
+      run("UPDATE items SET categoryId = NULL, categorySource = NULL WHERE normalizedName = ? AND (categorySource IS NULL OR categorySource IN ('RULE', 'AUTO'))", [n])
+    }
+    run('UPDATE items SET categoryId = NULL, categorySource = NULL WHERE id = ?', [itemId])
+  })
+}
+
+/** Receipts with products in a category or its subcategories, in a time range; totalAmount = the part in that category. */
+export function categoryExpenses(categoryId: number | null, from: number, to: number): ListRow[] {
+  const inCat = categoryId == null ? 'i.categoryId IS NULL' : 'i.categoryId IN (SELECT k.id FROM categories k WHERE k.id = ? OR k.parentId = ?)'
+  const p = categoryId == null ? [] : [categoryId, categoryId]
+  return all<ListRow>(`SELECT * FROM (${LIST.replace('r.totalAmount,', `(SELECT SUM(i.totalAmount) FROM items i WHERE i.receiptId = r.id AND ${inCat}) AS totalAmount,`)}
+    WHERE r.deletedAt IS NULL AND EXISTS (SELECT 1 FROM items i WHERE i.receiptId = r.id AND ${inCat})) x
+    WHERE occurredAt >= ? AND occurredAt < ? ORDER BY occurredAt DESC, id DESC`, [...p, ...p, from, to])
+}

@@ -7,7 +7,8 @@ import { all, one, run, write, scalar } from './db'
 import { toLatin } from './serbian'
 import productDictionary from '../data/product-dictionary.json'
 import merchantDictionary from '../data/merchant-categories.json'
-import { aiSettings, categorize, pauseAfter } from './ai'
+import { aiSettings, categorize, classifyShops, pauseAfter } from './ai'
+import { cleanShop } from './money'
 
 // ---- Built-in dictionary (the same data as on Android) ----
 
@@ -191,6 +192,38 @@ function stableKeyOf(categoryId: number): string {
   return String(scalar(`SELECT COALESCE(c.stableKey, p.stableKey) FROM categories c LEFT JOIN categories p ON p.id = c.parentId WHERE c.id = ?`, [categoryId]) ?? '')
 }
 
+const SHOP_PREFIX = 'shop:'
+const SHOP_SOURCE = 'AI_SHOP'
+
+/** Fills [kinds] for receipts whose shop the dictionary didn't know, from cached or new AI answers. */
+async function classifyUnknownShops(kinds: Map<number, ShopKind | null>, shopName: Map<number, string>, aiUsable: boolean) {
+  const ask = new Map<string, number[]>()
+  for (const [rid, name] of shopName) {
+    if (kinds.get(rid)) continue
+    const cached = one<{ categoryKey: string | null }>('SELECT categoryKey FROM products WHERE normalizedName = ? AND source = ? LIMIT 1',
+      [SHOP_PREFIX + normalizeMerchant(name), SHOP_SOURCE])
+    if (cached) kinds.set(rid, (cached.categoryKey as ShopKind | null) ?? null)
+    else ask.set(name, [...(ask.get(name) ?? []), rid])
+  }
+  if (!ask.size || !aiUsable) return
+  try {
+    const entries = [...ask]
+    for (let i = 0; i < entries.length; i += 40) {
+      const batch = entries.slice(i, i + 40)
+      const answers = await classifyShops(batch.map(([n]) => n))
+      write(() => batch.forEach(([name], j) => {
+        if (!answers.has(j)) return // not answered: asked again next time
+        run('INSERT INTO products (normalizedName, source, categoryKey, productName, updatedAt) VALUES (?, ?, ?, ?, ?)',
+          [SHOP_PREFIX + normalizeMerchant(name), SHOP_SOURCE, answers.get(j) ?? null, name, Date.now()])
+      }))
+      batch.forEach(([, rids], j) => { if (answers.has(j)) rids.forEach((r) => kinds.set(r, answers.get(j) ?? null)) })
+    }
+  } catch (e) {
+    aiSettings.pausedUntil = Date.now() + pauseAfter(e)
+    aiSettings.lastStatus = 'Error: ' + (e instanceof Error ? e.message : String(e))
+  }
+}
+
 let running: Promise<number> | null = null
 
 /** Gives every item without a category a guess. Returns how many got one. One run at a time. */
@@ -213,11 +246,18 @@ export function autoCategorize(online = navigator.onLine, forceAi = false): Prom
     const candidates = all<Item>(`SELECT i.id, i.name, i.normalizedName, i.gtin, 1 AS itemCount, i.receiptId, i.categoryId, i.categorySource
       FROM items i JOIN receipts r ON r.id = i.receiptId WHERE r.deletedAt IS NULL AND (i.categoryId IS NULL OR i.categorySource = 'AUTO')`)
     const kinds = new Map<number, ShopKind | null>()
+    const shopName = new Map<number, string>()
+    const sendNames = aiSettings.sendShopNames
     for (const rid of new Set(candidates.map((c) => c.receiptId))) {
       const n = one<{ store: string | null; company: string | null; note: string | null }>(`SELECT s.name AS store, m.name AS company, r.note
         FROM receipts r LEFT JOIN stores s ON s.id = r.storeId LEFT JOIN merchants m ON m.id = s.merchantId WHERE r.id = ?`, [rid])
       kinds.set(rid, n ? shopKind([n.store, n.note, n.company]) : null)
+      // The shop's name for the AI, only if I allowed it (the tax office's names; my notes never).
+      const name = n ? cleanShop(n.store) ?? n.company?.trim() : null
+      if (sendNames && name) shopName.set(rid, name)
     }
+    // Shops the dictionary doesn't know: the AI tells what kind of place they are (asked once per shop).
+    if (sendNames && aiSettings.enabled) await classifyUnknownShops(kinds, shopName, online && (forceAi || Date.now() >= aiSettings.pausedUntil))
     const handled = new Set<number>()
     for (const item of candidates) {
       const kind = kinds.get(item.receiptId)
@@ -293,7 +333,8 @@ export function autoCategorize(online = navigator.onLine, forceAi = false): Prom
             const batch = entries.slice(i, i + 40)
             const answers = await categorize(batch.map(([, items]) => {
               const kind = kinds.get(items[0].receiptId)
-              return items[0].name + (kind ? ` (bought at a ${KIND_HINT[kind]})` : '')
+              const shop = shopName.get(items[0].receiptId)
+              return items[0].name + (shop ? ` (bought at "${shop}"${kind ? `, a ${KIND_HINT[kind]}` : ''})` : kind ? ` (bought at a ${KIND_HINT[kind]})` : '')
             }), cats, examples)
             write(() => batch.forEach(([name, items], j) => run("INSERT INTO products (normalizedName, source, categoryKey, productName, updatedAt) VALUES (?, 'AI', ?, ?, ?)",
               [name, answers.get(j) ?? null, items[0].name, Date.now()])))

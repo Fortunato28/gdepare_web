@@ -29,6 +29,9 @@ export const aiSettings = {
   get customBase(): string { return get('base') ?? '' },
   set customBase(v: string) { set('base', v.trim() || null) },
   get readPhotos(): boolean { return get('readPhotos') === '1' },
+  /** Shop names go to the AI too (off by default): it tells what kind of place an unknown shop is. */
+  get sendShopNames(): boolean { return get('sendShopNames') === '1' },
+  set sendShopNames(v: boolean) { set('sendShopNames', v ? '1' : null) },
   set readPhotos(v: boolean) { set('readPhotos', v ? '1' : null) },
   get pausedUntil(): number { return Number(get('pausedUntil') ?? 0) },
   set pausedUntil(v: number) { set('pausedUntil', v ? String(v) : null) },
@@ -196,6 +199,29 @@ Give:
 Use null for anything you cannot read; never guess digits.
 Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"invoice":..,"total":..,
 "currency":..,"items":[{"name":..,"quantity":..,"unitPrice":..,"total":..}]}`
+
+export const SHOPS = `You tell what kind of place a shop is, from the name on a card payment or a receipt (mostly
+Serbia; names may be cut short, in capitals, with a branch or street: "PIETRA VRACAR", "BENU 23").
+Kinds: restaurant (also pizzeria, bistro, kafana), fast_food (burgers, gyros, ćevapi, pljeskavica),
+cafe (coffee place), delivery (Wolt, Glovo, Mr. D), bar (bar, pub, club), pharmacy (apoteka),
+other (supermarket, bakery / pekara, drugstore / drogerie, any other shop, a service, or not sure).
+Choose a kind other than "other" only when the name clearly says it or it is a well-known place.
+Answer with JSON only: {"results":[{"i":<shop number>,"kind":"<kind>"}]}`
+
+const KINDS = ['RESTAURANT', 'FAST_FOOD', 'CAFE', 'DELIVERY', 'BAR', 'PHARMACY'] as const
+/** Index -> kind, or null for anything else ("other") or when not sure. Unanswered indexes are missing. */
+export async function classifyShops(names: string[]): Promise<Map<number, (typeof KINDS)[number] | null>> {
+  const user = `Kinds: ${KINDS.map((k) => k.toLowerCase()).join(', ')}, other\n\nShops:\n` + names.map((n, i) => `${i}. ${n}\n`).join('')
+  const j = JSON.parse(jsonPart(await send(SHOPS, user))) as { results?: { i?: number; kind?: string }[] }
+  if (!Array.isArray(j.results)) throw new AiError('No results in the answer')
+  const out = new Map<number, (typeof KINDS)[number] | null>()
+  for (const r of j.results) {
+    if (typeof r.i !== 'number' || r.i < 0 || r.i >= names.length) continue
+    const k = (r.kind ?? '').toUpperCase()
+    out.set(r.i, (KINDS as readonly string[]).includes(k) ? (k as (typeof KINDS)[number]) : null)
+  }
+  return out
+}
 
 /** Index -> category key (null = not sure). Only product names are sent (plus the kind of shop as a hint). */
 export async function categorize(names: string[], categories: [string, string][], examples: [string, string][] = []): Promise<Map<number, string | null>> {

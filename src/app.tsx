@@ -20,6 +20,7 @@ import { News } from './screens/News'
 import { RecurringList, RecurringEditor } from './screens/Recurring'
 import { AiSettings } from './screens/AiSettings'
 import { Onboarding } from './screens/Onboarding'
+import { CategoryExpenses } from './screens/CategoryExpenses'
 import { prefs } from './lib/prefs'
 import { BottomBar, type Tab } from './components'
 import { useDb } from './lib/ui'
@@ -59,6 +60,7 @@ export function App() {
     case 'uncategorized': return <Uncategorized />
     case 'news': return <News />
     case 'ai': return <AiSettings />
+    case 'category': return <CategoryExpenses key={route} id={p[1] === 'none' ? null : Number(p[1])} from={params.get('from') ?? ''} to={params.get('to') ?? ''} />
     case 'recurring': return p[1] ? <RecurringEditor key={route} id={p[1] === 'new' ? null : Number(p[1])} fromReceipt={params.get('from') ? Number(params.get('from')) : undefined} /> : <RecurringList />
     case 'stats': return <WithBar tab="stats"><Stats /></WithBar>
     case 'inbox': return <WithBar tab="inbox"><Inbox /></WithBar>

@@ -68,6 +68,8 @@ export function AiSettings() {
             <div class="group" style={{ marginTop: 12 }}>
               <SwitchRow emoji="📷" color={0xFF26A69A} title={t('ai_read_photos')} sub={t('ai_read_photos_text')} checked={aiSettings.readPhotos}
                 onChange={(v) => { aiSettings.readPhotos = v; refresh() }} />
+              <SwitchRow emoji="🏪" color={0xFFFFA726} title={t('ai_send_shops')} sub={t('ai_send_shops_text')} checked={aiSettings.sendShopNames}
+                onChange={(v) => { aiSettings.sendShopNames = v; refresh() }} />
             </div>
             <p class="muted small">{t('ai_privacy')}</p>
           </>
