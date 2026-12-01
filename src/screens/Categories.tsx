@@ -4,10 +4,10 @@ import { categories, addCategory, updateCategory, type Category } from '../lib/r
 import { t } from '../lib/i18n'
 import { useDb, argb } from '../lib/ui'
 
-const ICONS = ['🛒', '🍽️', '☕', '🚌', '💊', '🏠', '👕', '🎬', '🛜', '📦', '🏋️', '🔑', '💡', '📱', '🩺', '💇', '📚', '✈️', '🎁', '🐾', '💻', '🧾',
+export const ICONS = ['🛒', '🍽️', '☕', '🚌', '💊', '🏠', '👕', '🎬', '🛜', '📦', '🏋️', '🔑', '💡', '📱', '🩺', '💇', '📚', '✈️', '🎁', '🐾', '💻', '🧾',
   '🍺', '🍷', '🍕', '🍔', '🥩', '🐟', '🧀', '🍎', '🥦', '🥖', '🍫', '🥤', '🚕', '⛽', '🅿️', '🔧', '🧹', '🛋️', '🪴', '⚡', '💧', '🔥', '🦷', '💄', '🎮',
   '🎵', '⚽', '🎨', '👶', '💍', '🏦', '💸', '🎓', '🧸', '🚲', '🏖️', '🏨', '🎟️', '💐', '🍼', '🧴', '❤️']
-const COLORS = [0xFF66BB6A, 0xFF26C6DA, 0xFFFFA726, 0xFF42A5F5, 0xFFEF5350, 0xFF8D6E63, 0xFFAB47BC, 0xFFEC407A, 0xFF5C6BC0,
+export const COLORS = [0xFF66BB6A, 0xFF26C6DA, 0xFFFFA726, 0xFF42A5F5, 0xFFEF5350, 0xFF8D6E63, 0xFFAB47BC, 0xFFEC407A, 0xFF5C6BC0,
   0xFFD4E157, 0xFF78909C, 0xFF29B6F6, 0xFF7E57C2, 0xFFF48FB1, 0xFF4DB6AC, 0xFF26A69A, 0xFFFF7043, 0xFFA1887F, 0xFF9E9E9E]
   .map((c) => c >>> 0) // stored like Android: a positive ARGB number
 

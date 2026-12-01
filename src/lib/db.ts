@@ -124,6 +124,12 @@ export async function flush(): Promise<void> {
   while (saving) await saving
 }
 
+/** Something outside the database changed (news, settings): screens refresh, nothing is saved. */
+export function poke(): void {
+  version++
+  listeners.forEach((l) => l())
+}
+
 export function subscribe(l: () => void): () => void {
   listeners.add(l)
   return () => listeners.delete(l)

@@ -3,6 +3,8 @@ import './styles.css'
 import { openDatabase, all, write, run, onReplaced, flush } from './lib/db'
 import { fetchPending } from './lib/capture'
 import { warmUp } from './lib/qr'
+import { updateRates } from './lib/rates'
+import { refreshNews } from './lib/news'
 import { prefs, onPrefs } from './lib/prefs'
 import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
 import { App } from './app'
@@ -51,6 +53,10 @@ async function start() {
   void fetchPending()
   addEventListener('online', () => void fetchPending())
   warmUp()
+  // Exchange rates (today's once a day, past purchases' days) and developer news, when online.
+  const daily = () => { if (navigator.onLine) { void updateRates(); void refreshNews() } }
+  setTimeout(daily, 1500)
+  addEventListener('online', daily)
   if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')
 }
 

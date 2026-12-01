@@ -12,6 +12,13 @@ import { Camera } from './screens/Camera'
 import { Rules } from './screens/Rules'
 import { Storage } from './screens/Storage'
 import { Feedback } from './screens/Feedback'
+import { Accounts, AccountView } from './screens/Accounts'
+import { Currencies } from './screens/Currencies'
+import { Stats } from './screens/Stats'
+import { Inbox, Uncategorized, inboxCount } from './screens/Inbox'
+import { News } from './screens/News'
+import { BottomBar, type Tab } from './components'
+import { useDb } from './lib/ui'
 
 function useRoute(): string {
   const [h, setH] = useState(location.hash.slice(1) || '/')
@@ -21,6 +28,12 @@ function useRoute(): string {
     return () => removeEventListener('hashchange', f)
   }, [])
   return h
+}
+
+/** Main screens get the bottom bar. */
+function WithBar({ tab, children }: { tab: Tab; children: preact.ComponentChildren }) {
+  useDb()
+  return <>{children}<BottomBar active={tab} badge={inboxCount()} /></>
 }
 
 export function App() {
@@ -35,6 +48,13 @@ export function App() {
     case 'edit': return <Entry key={'e' + p[1]} editId={Number(p[1])} />
     case 'receipt': return <ReceiptView key={p[1]} id={Number(p[1])} />
     case 'history': return <Home key={'h' + p[1]} month={p[1]} />
+    case 'accounts': return <WithBar tab="accounts"><Accounts /></WithBar>
+    case 'account': return <AccountView key={p[1]} id={Number(p[1])} />
+    case 'currencies': return <Currencies />
+    case 'uncategorized': return <Uncategorized />
+    case 'news': return <News />
+    case 'stats': return <WithBar tab="stats"><Stats /></WithBar>
+    case 'inbox': return <WithBar tab="inbox"><Inbox /></WithBar>
     case 'settings': return <Settings />
     case 'categories': return <Categories open={params.get('open')} />
     case 'backup': return <Backup />
@@ -44,6 +64,6 @@ export function App() {
     case 'rules': return <Rules />
     case 'storage': return <Storage />
     case 'feedback': return <Feedback />
-    default: return <Home key="home" />
+    default: return <WithBar tab="expenses"><Home key="home" /></WithBar>
   }
 }

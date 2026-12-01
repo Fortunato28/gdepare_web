@@ -90,10 +90,12 @@ export function Settings() {
           <MenuRow emoji="📐" color={0xFF26A69A} title={t('rules')} sub={t('rules_sub')} onClick={() => navigate('/rules')} />
         </Group>
         <Group>
+          <MenuRow emoji="💱" color={0xFF42A5F5} title={t('currencies')} sub={t('currencies_sub')} onClick={() => navigate('/currencies')} />
           <MenuRow emoji="💾" color={0xFF8D6E63} title={t('storage')} sub={t('storage_sub')} onClick={() => navigate('/storage')} />
           <MenuRow emoji="📦" color={0xFF5C6BC0} title={t('export_restore')} sub={t('export_sub')} onClick={() => navigate('/backup')} />
         </Group>
         <Group>
+          <MenuRow emoji="📣" color={0xFFFFA726} title={t('news')} sub={t('news_sub')} onClick={() => navigate('/news')} />
           <MenuRow emoji="💬" color={0xFFEC407A} title={t('feedback')} sub={t('feedback_sub')} onClick={() => navigate('/feedback')} />
           <MenuRow emoji="ℹ️" color={0xFF78909C} title={t('about')} onClick={() => navigate('/about')} />
         </Group>

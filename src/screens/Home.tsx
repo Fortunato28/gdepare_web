@@ -1,4 +1,5 @@
-import { expensesBetween, earliestExpense, mainCurrency, signed, type ListRow } from '../lib/repo'
+import { expensesBetween, earliestExpense, mainCurrency, shownCurrencies, signed, type ListRow } from '../lib/repo'
+import { convertAll, type Converted } from '../lib/rates'
 import { useDb, argb, navigate } from '../lib/ui'
 import { t, locale } from '../lib/i18n'
 import { partsOf, monthRange, dayKey, hhmm, ZONE, toEpoch } from '../lib/time'
@@ -21,7 +22,19 @@ function dayTitle(key: string): string {
   return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONE }).format(new Date(toEpoch(y, m, d, 12)))
 }
 
-/** Sums by currency (no conversion yet: the rates come later). Main currency first. */
+/** In [to], converted at each purchase's day rate (Android: totalIn). */
+export function totalIn(rows: ListRow[], to: string): Converted {
+  return convertAll(rows.filter((r) => r.totalAmount != null).map((r) => ({ amount: signed(r), currency: r.currency, at: r.occurredAt })), to)
+}
+
+/** A total in the main currency ("≈" if converted); if a rate is missing, the original sums by currency. */
+export function Total({ rows, main }: { rows: ListRow[]; main: string }) {
+  const c = totalIn(rows, main)
+  if (c.complete) return <span>{c.approximate ? '≈ ' : ''}<Amount value={c.amount} currency={main} /></span>
+  return <span>{totals(rows, main).filter(([, v]) => v !== 0).map(([cur, v], i) => <>{i > 0 && ' + '}<Amount value={v} currency={cur} /></>)}</span>
+}
+
+/** Sums by currency. Main currency first. */
 function totals(rows: ListRow[], main: string): [string, number][] {
   const m = new Map<string, number>()
   for (const r of rows) if (r.totalAmount != null) m.set(r.currency, (m.get(r.currency) ?? 0) + signed(r))
@@ -67,7 +80,7 @@ export function Home({ month }: { month?: string }) {
   const [from, to] = monthRange(y, m)
   const rows = expensesBetween(from, to)
   const main = mainCurrency()
-  const sums = totals(rows, main)
+  const secondary = shownCurrencies().filter((c) => c !== main)
   const days = new Map<string, ListRow[]>()
   for (const r of rows) { const k = dayKey(r.occurredAt); days.set(k, [...(days.get(k) ?? []), r]) }
   const isCurrent = !month
@@ -100,18 +113,17 @@ export function Home({ month }: { month?: string }) {
           <PrivacyButton />
         </TopBar>
       )}
-      <main class={isCurrent ? 'content with-fabs' : 'content'}>
+      <main class={isCurrent ? 'content with-bar' : 'content'}>
         <div class="month-card" onClick={() => isCurrent && hasEarlier && navigate('/history/' + key(prev))}>
           <div class="label">{monthTitle(y, m)}</div>
-          <div class="total"><Amount value={sums[0][1]} currency={sums[0][0]} /></div>
-          {sums.slice(1).map(([c, v]) => <div class="extra">+ <Amount value={v} currency={c} /></div>)}
+          <div class="total"><Total rows={rows} main={main} /></div>
+          {secondary.map((cur) => { const c = totalIn(rows, cur); return c.complete && <div class="extra">≈ <Amount value={c.amount} currency={cur} /></div> })}
         </div>
         {rows.length === 0 && <p class="muted center">{t('no_expenses')}</p>}
         {[...days.entries()].map(([k, list]) => {
-          const ds = totals(list, main)
           return (
             <section>
-              <div class="day-head"><span>{dayTitle(k)}</span><span>{ds.filter(([, v]) => v !== 0).map(([c, v]) => <Amount value={v} currency={c} />)}</span></div>
+              <div class="day-head"><span>{dayTitle(k)}</span><Total rows={list} main={main} /></div>
               <div class="day-card">{list.map((r) => <ExpenseRow r={r} />)}</div>
             </section>
           )
@@ -130,7 +142,6 @@ export function Home({ month }: { month?: string }) {
             }} />
           </label>}
           {prefs.showAddButton && <button class="fab small" aria-label={t('add_expense')} onClick={() => navigate('/add')}>+</button>}
-          <button class="fab" aria-label={t('scan')} onClick={() => navigate('/scan')}><Icon d={ICONS.CAMERA} /></button>
         </div>
       )}
       <SnackbarHost />

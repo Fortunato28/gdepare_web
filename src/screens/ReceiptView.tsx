@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { TopBar, PrivacyButton, Amount, Dialog, snackbar, SnackbarHost } from '../components'
 import { CategoryPicker } from '../CategoryPicker'
-import { receipt, itemsOf, storeOf, deleteExpense, restoreExpense, setItemCategory, signed, accounts, type Item } from '../lib/repo'
+import { receipt, itemsOf, storeOf, deleteExpense, restoreExpense, setItemCategory, signed, accounts, setReceiptAccount, type Item } from '../lib/repo'
 import { all, one } from '../lib/db'
 import { idb } from '../lib/idb'
 import { t, locale, isKey } from '../lib/i18n'
@@ -26,6 +26,7 @@ export function ReceiptView({ id }: { id: number }) {
   const [picking, setPicking] = useState<Item | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [pickingAccount, setPickingAccount] = useState(false)
   if (!r) return <TopBar title={t('receipt')} />
   const items = itemsOf(id)
   const store = storeOf(id)
@@ -51,7 +52,7 @@ export function ReceiptView({ id }: { id: number }) {
           <div style={{ fontSize: 22, fontWeight: 600 }}>{title}</div>
           <div style={{ fontSize: 30, fontWeight: 600, margin: '4px 0' }}>{r.totalAmount == null ? '—' : <Amount value={signed(r)} currency={r.currency} />}</div>
           <div class="muted">{when}</div>
-          {account && <span class="chip" style={{ background: argb(account.color, 0.3) }}>{account.icon} {account.name}</span>}
+          <button class="chip" style={{ border: 0, background: argb(account?.color, 0.3) }} disabled={r.deletedAt != null} onClick={() => setPickingAccount(true)}>{account ? `${account.icon ?? ''} ${account.name}` : '＋ ' + t('account_of')}</button>
           {store && r.note && r.note !== title && <p>{r.note}</p>}
         </div>
         {(r.status === 'PENDING' || r.status === 'FAILED') && r.deletedAt == null && (
@@ -109,6 +110,16 @@ export function ReceiptView({ id }: { id: number }) {
               if (typeof v === 'number') { setItemCategory(picking.id, v); setPicking(null) }
             }} />
           </div>
+        </Dialog>
+      )}
+      {pickingAccount && (
+        <Dialog title={t('account_of')} onClose={() => setPickingAccount(false)} actions={<button class="text-btn" onClick={() => setPickingAccount(false)}>{t('cancel')}</button>}>
+          {accounts().map((a) => (
+            <button class="list-item" onClick={() => { setReceiptAccount(id, a.id); setPickingAccount(false) }}>
+              <span class="round-icon" style={{ background: argb(a.color, 0.3) }}>{a.icon}</span>
+              <span class="main">{a.name}</span>{a.id === r.accountId && <span>✓</span>}
+            </button>
+          ))}
         </Dialog>
       )}
       {confirmDelete && (

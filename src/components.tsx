@@ -87,3 +87,29 @@ export function SnackbarHost() {
     </div>
   )
 }
+
+const RECEIPTS = 'M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14zM9 7h6v2H9zm7 0h2v2h-2zm-7 3h6v2H9zm7 0h2v2h-2z'
+const WALLET = 'M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'
+const CHART = 'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z'
+const INBOX = 'M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z'
+
+export type Tab = 'expenses' | 'accounts' | 'stats' | 'inbox'
+
+/** The Android bottom bar: Expenses · Accounts · big round Scan · Stats · Inbox (with a badge). */
+export function BottomBar({ active, badge }: { active: Tab; badge: number }) {
+  const tab = (id: Tab, path: string, icon: string, label: string, count = 0) => (
+    <button class={'tab' + (active === id ? ' on' : '')} aria-current={active === id ? 'page' : undefined} onClick={() => { location.hash = '#' + path }}>
+      <span class="tab-icon"><Icon d={icon} />{count > 0 && <span class="badge">{count > 99 ? '99+' : count}</span>}</span>
+      <span class="tab-label">{label}</span>
+    </button>
+  )
+  return (
+    <nav class="bottom-bar">
+      {tab('expenses', '/', RECEIPTS, t('expenses'))}
+      {tab('accounts', '/accounts', WALLET, t('accounts'))}
+      <button class="scan-tab" aria-label={t('scan')} onClick={() => { location.hash = '#/scan' }}><Icon d={ICONS.CAMERA} /></button>
+      {tab('stats', '/stats', CHART, t('stats'))}
+      {tab('inbox', '/inbox', INBOX, t('inbox'), badge)}
+    </nav>
+  )
+}
