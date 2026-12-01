@@ -18,6 +18,12 @@ async function fakeNetwork(page: Page) {
   }))
 }
 
+/** Waits until every change is saved, then loads the page. */
+async function go(page: Page, url: string) {
+  await page.evaluate(() => (window as unknown as { gdepareSaved?: () => Promise<void> }).gdepareSaved?.())
+  await page.goto(url)
+}
+
 async function addExpense(page: Page, name: string, amount: string) {
   await page.getByLabel('Add expense').click()
   await page.getByPlaceholder('What was it? (optional)').fill(name)
@@ -68,18 +74,18 @@ test('accounts: bottom bar, a new EUR card with a start balance, expenses lower 
 
 test('currencies: EUR shown too gives a converted month total; the main currency can change', async ({ page }) => {
   await fakeNetwork(page)
-  await page.goto('./')
+  await go(page, './')
   await addExpense(page, 'Bread', '235')
-  await page.goto('./#/currencies')
+  await go(page, './#/currencies')
   await page.getByRole('button', { name: 'Update now' }).click()
   await expect(page.getByText(/Exchange rates updated/)).toBeVisible()
   await page.getByLabel('EUR').check()
-  await page.goto('./')
+  await go(page, './')
   await expect(page.locator('.month-card')).toContainText('235 RSD')
   await expect(page.locator('.month-card')).toContainText('≈ 2 EUR')
-  await page.goto('./#/currencies')
+  await go(page, './#/currencies')
   await page.getByRole('button', { name: 'Make main' }).first().click()
-  await page.goto('./')
+  await go(page, './')
   await expect(page.locator('.month-card .total')).toContainText('≈ 2 EUR')
 })
 

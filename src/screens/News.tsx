@@ -9,7 +9,8 @@ export function News() {
   useDb()
   const [shown] = useState(() => newsMessages()) // "New" labels as they were when opened
   const list = newsMessages().map((m) => ({ ...m, unread: shown.find((s) => s.id === m.id)?.unread ?? true }))
-  useEffect(() => { void refreshNews(true).then(markNewsRead); markNewsRead() }, [])
+  // Read when opened, after the fresh download, and when leaving (whichever comes first).
+  useEffect(() => { markNewsRead(); void refreshNews(true).then(markNewsRead); return markNewsRead }, [])
   const fmt = (d: string) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
   return (
     <>
