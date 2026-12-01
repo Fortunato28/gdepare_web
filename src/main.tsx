@@ -1,6 +1,6 @@
 import { render } from 'preact'
 import './styles.css'
-import { openDatabase, all, write, run, onReplaced } from './lib/db'
+import { openDatabase, all, write, run, onReplaced, flush } from './lib/db'
 import { prefs, onPrefs } from './lib/prefs'
 import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
 import { App } from './app'
@@ -33,6 +33,8 @@ async function start() {
   applyLang()
   onPrefs(() => { applyTheme(); applyLang() })
   onReplaced(applyLang)
+  // Lets the browser tests wait until every change is in storage before they reload the page.
+  ;(window as unknown as { gdepareSaved: () => Promise<void> }).gdepareSaved = flush
   // Ask the browser not to clear our data when space runs low (Safari may still, if the app is removed).
   void navigator.storage?.persist?.()
   render(<App />, root)
