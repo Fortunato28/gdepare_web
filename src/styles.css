@@ -60,8 +60,26 @@ a { color: var(--primary); }
 .center { text-align: center; }
 .private { filter: blur(7px); transition: filter .15s; }
 
-.fab { position: fixed; right: max(20px, calc(50vw - 300px)); bottom: calc(env(safe-area-inset-bottom) + 24px); width: 60px; height: 60px; border-radius: 18px;
-  border: 0; background: var(--primary-container); color: var(--on-primary-container); font-size: 32px; box-shadow: 0 4px 14px rgba(0,0,0,.35); z-index: 6; }
+.fabs { position: fixed; right: max(20px, calc(50vw - 300px)); bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fab { width: 64px; height: 64px; border-radius: 20px; border: 0; background: var(--primary-container); color: var(--on-primary-container);
+  font-size: 30px; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: grid; place-items: center; cursor: pointer; }
+.fab svg { width: 30px; height: 30px; fill: currentColor; }
+.fab.small { width: 48px; height: 48px; border-radius: 14px; font-size: 24px; background: var(--c-high); color: var(--on-bg); }
+.content.with-fabs { padding-bottom: calc(env(safe-area-inset-bottom) + 230px); }
+
+/* Camera: the picture fills the screen, buttons over it. */
+.camera { position: fixed; inset: 0; background: #000; z-index: 20; }
+.camera video { width: 100%; height: 100%; object-fit: cover; }
+.qr-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.camera-top { position: absolute; top: env(safe-area-inset-top); left: 0; right: 0; display: flex; gap: 12px; align-items: center; padding: 12px 16px; }
+.cam-hint { color: #fff; background: rgba(0,0,0,.5); padding: 8px 12px; border-radius: 14px; font-size: 15px; }
+.camera-bottom { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 28px); left: 0; right: 0; display: flex; justify-content: space-around; align-items: center; }
+.cam-btn { width: 52px; height: 52px; border-radius: 26px; border: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 24px; flex: none; }
+.cam-btn:disabled { opacity: .35; }
+.shutter { width: 76px; height: 76px; border-radius: 38px; border: 5px solid #fff; background: rgba(255,255,255,.25); }
+.shutter:active { background: #fff; }
+.shutter:disabled { opacity: .4; }
 
 .field { display: block; margin: 12px 0; }
 .field > span { display: block; font-size: 13px; color: var(--on-variant); margin: 0 0 4px 4px; }

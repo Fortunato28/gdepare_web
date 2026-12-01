@@ -11,6 +11,13 @@ export default defineConfig({
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173/', reuseExistingServer: true },
   projects: browsers.map((b) => ({
     name: b,
-    use: { ...devices['iPhone 13'], browserName: b as 'chromium' | 'webkit', ...(b === 'chromium' ? { isMobile: false, hasTouch: true } : {}) },
+    use: {
+      ...devices['iPhone 13'], browserName: b as 'chromium' | 'webkit',
+      // Chromium: a fake camera that shows a photo of a receipt with a QR code.
+      ...(b === 'chromium' ? {
+        isMobile: false, hasTouch: true, permissions: ['camera'],
+        launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=tests/fixtures/receipt-camera.mjpeg'] },
+      } : {}),
+    },
   })),
 })

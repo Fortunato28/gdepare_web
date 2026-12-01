@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { subscribe } from './db'
+import { subscribe, dbVersion } from './db'
 
 /** Android stores colours as ARGB integers. */
 export function argb(c: number | null | undefined, alpha?: number): string {
@@ -11,8 +11,13 @@ export function argb(c: number | null | undefined, alpha?: number): string {
 
 /** Re-render when the database changes. */
 export function useDb(): number {
-  const [v, setV] = useState(0)
-  useEffect(() => subscribe(() => setV((x) => x + 1)), [])
+  const [v, setV] = useState(dbVersion)
+  useEffect(() => {
+    const off = subscribe(() => setV(dbVersion()))
+    // A change between drawing and subscribing (e.g. a download that finished meanwhile) is not missed.
+    setV(dbVersion())
+    return off
+  }, [])
   return v
 }
 

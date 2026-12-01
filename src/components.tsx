@@ -13,7 +13,8 @@ const ARROW = 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'
 export function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 }
-export const ICONS = { EYE, EYE_OFF, GEAR, ARROW }
+const CAMERA = 'M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z'
+export const ICONS = { EYE, EYE_OFF, GEAR, ARROW, CAMERA }
 
 export function TopBar({ title, backButton = true, children }: { title: ComponentChildren; backButton?: boolean; children?: ComponentChildren }) {
   return (
@@ -56,13 +57,20 @@ export function Dialog({ title, children, actions, onClose }: { title?: string; 
   )
 }
 
-let showSnack: ((m: string, action?: { label: string; run: () => void }) => void) | null = null
-export function snackbar(message: string, action?: { label: string; run: () => void }) { showSnack?.(message, action) }
+type Snack = { m: string; action?: { label: string; run: () => void } }
+let showSnack: ((m: string, action?: Snack['action']) => void) | null = null
+/** Shown by the next screen if none is open now (e.g. "Receipt saved" after the camera closes). */
+let queued: Snack | null = null
+export function snackbar(message: string, action?: Snack['action']) {
+  if (showSnack) showSnack(message, action)
+  else queued = { m: message, action }
+}
 
 export function SnackbarHost() {
   const [s, setS] = useState<{ m: string; action?: { label: string; run: () => void }; id: number } | null>(null)
   useEffect(() => {
     showSnack = (m, action) => setS({ m, action, id: Date.now() })
+    if (queued) { showSnack(queued.m, queued.action); queued = null }
     return () => { showSnack = null }
   }, [])
   useEffect(() => {

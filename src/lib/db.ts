@@ -90,7 +90,12 @@ export function lastId(): number {
   return Number(scalar('SELECT last_insert_rowid()'))
 }
 
+let version = 0
+/** Grows with every change: a screen compares it to notice changes made while it was being shown. */
+export function dbVersion(): number { return version }
+
 function changed() {
+  version++
   void persistNow()
   listeners.forEach((l) => l())
 }
@@ -136,6 +141,7 @@ export async function replaceWith(bytes: Uint8Array): Promise<void> {
   db?.close()
   db = new S.Database(bytes)
   await persistNow()
+  version++
   replacedListeners.forEach((l) => l())
   listeners.forEach((l) => l())
 }

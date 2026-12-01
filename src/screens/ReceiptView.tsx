@@ -2,12 +2,13 @@ import { useEffect, useState } from 'preact/hooks'
 import { TopBar, PrivacyButton, Amount, Dialog, snackbar, SnackbarHost } from '../components'
 import { CategoryPicker } from '../CategoryPicker'
 import { receipt, itemsOf, storeOf, deleteExpense, restoreExpense, setItemCategory, signed, accounts, type Item } from '../lib/repo'
-import { all } from '../lib/db'
+import { all, one } from '../lib/db'
 import { idb } from '../lib/idb'
-import { t, locale } from '../lib/i18n'
+import { t, locale, isKey } from '../lib/i18n'
 import { cleanShop, formatQuantity } from '../lib/money'
 import { useDb, navigate, back, argb } from '../lib/ui'
 import { ZONE } from '../lib/time'
+import { retryDownload, fetchReceipt } from '../lib/capture'
 
 function Photo({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -24,10 +25,16 @@ export function ReceiptView({ id }: { id: number }) {
   const r = receipt(id)
   const [picking, setPicking] = useState<Item | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   if (!r) return <TopBar title={t('receipt')} />
   const items = itemsOf(id)
   const store = storeOf(id)
   const account = accounts().find((a) => a.id === r.accountId)
+  const raw = one<{ qrUrl: string; errorMessage: string | null }>('SELECT qrUrl, errorMessage FROM raw_receipts WHERE receiptId = ? ORDER BY id LIMIT 1', [id])
+  const download = async (again: boolean) => {
+    setDownloading(true)
+    try { await (again ? retryDownload(id) : fetchReceipt(id)) } finally { setDownloading(false) }
+  }
   const photos = all<{ relativePath: string }>('SELECT relativePath FROM receipt_photos WHERE receiptId = ? ORDER BY position', [id])
   const at = r.issuedAt ?? r.createdAt
   const when = new Intl.DateTimeFormat(locale(), { dateStyle: 'full', timeStyle: 'short', timeZone: ZONE }).format(new Date(at))
@@ -47,6 +54,16 @@ export function ReceiptView({ id }: { id: number }) {
           {account && <span class="chip" style={{ background: argb(account.color, 0.3) }}>{account.icon} {account.name}</span>}
           {store && r.note && r.note !== title && <p>{r.note}</p>}
         </div>
+        {(r.status === 'PENDING' || r.status === 'FAILED') && r.deletedAt == null && (
+          <div class="card low">
+            <div class={r.status === 'FAILED' ? 'err' : ''}>{t(r.status === 'FAILED' ? 'status_failed' : 'status_pending')}</div>
+            {raw?.errorMessage && <div class="muted small">{t('download_error', raw.errorMessage)}</div>}
+            <button class="btn outline" style={{ marginTop: 8 }} disabled={downloading} onClick={() => void download(r.status === 'FAILED')}>
+              {downloading ? t('downloading') : t(r.status === 'FAILED' ? 'retry_download' : 'download_now')}
+            </button>
+          </div>
+        )}
+        {r.status === 'NO_QR' && <div class="card low small muted">{t('no_qr_text')}</div>}
         {items.length > 0 && (
           <div class="card low">
             <div class="muted small">{t('items')}</div>
@@ -73,7 +90,9 @@ export function ReceiptView({ id }: { id: number }) {
             <div>{t('company')}: {store.merchant}</div>
             {store.address && <div>{t('address')}: {store.address}</div>}
             {store.pib && <div>{t('pib')}: {store.pib}</div>}
+            {r.paymentMethod && <div>{t('payment')}: {r.paymentMethod.split(',').map((m) => { const k = 'pay_' + m; return isKey(k) ? t(k) : m }).join(', ')}</div>}
             {r.pfrNumber && <div>{t('pfr')}: {r.pfrNumber}</div>}
+            {raw && <div><a href={raw.qrUrl} target="_blank" rel="noopener">{t('qr_link')}</a></div>}
           </div>
         )}
         {photos.length > 0 && <div class="card low"><div class="muted small">{t('photos')}</div>{photos.map((p) => <Photo path={p.relativePath} />)}</div>}

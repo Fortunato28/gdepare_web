@@ -20,6 +20,10 @@ Both directions are tested (see below).
 
 ## What works
 
+- **Scanning receipts:** the camera finds the receipt's QR code and takes the picture by itself; the
+  receipt is downloaded from the tax office (products, VAT, shop, company, payment); offline it waits
+  and downloads when you're back online. No QR: take photos with the shutter. Pictures from the photo
+  library too. The same receipt scanned twice stays one expense; scanning one from the trash brings it back.
 - Expenses for the month by day, earlier months, totals by currency
 - Manual expenses: name, amount, currency, date and time, account, category grid (most used first,
   subcategories), "✨ Auto" (your rule for that name)
@@ -32,13 +36,19 @@ Both directions are tested (see below).
 
 ## Coming next
 
-Camera with automatic QR scanning, downloading receipts from the tax office (needs a small relay: the
-tax office's site doesn't allow web pages to read it), statistics, exchange rates, accounts,
+Statistics, exchange rates, accounts,
 recurring expenses, automatic categories (dictionary, shared catalog, AI with your own key), reading
 receipts from photos.
 
 **Not possible on iPhone, in any app:** catching card payments from wallet notifications (iOS doesn't
 let apps read other apps' notifications) and notifications at a set time.
+
+## Tax-office relay
+
+The tax office's site doesn't let web pages read it (no CORS), so receipts are fetched through a tiny
+Cloudflare Worker in [`relay/`](relay/): it only fetches `suf.purs.gov.rs/v/?vl=...` links and stores
+nothing. To use your own, deploy it (`npx wrangler deploy` in `relay/`) and build with
+`VITE_RELAY_URL=https://your-relay.example`.
 
 ## Build and test
 

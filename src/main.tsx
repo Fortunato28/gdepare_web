@@ -1,6 +1,8 @@
 import { render } from 'preact'
 import './styles.css'
 import { openDatabase, all, write, run, onReplaced, flush } from './lib/db'
+import { fetchPending } from './lib/capture'
+import { warmUp } from './lib/qr'
 import { prefs, onPrefs } from './lib/prefs'
 import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
 import { App } from './app'
@@ -38,6 +40,10 @@ async function start() {
   // Ask the browser not to clear our data when space runs low (Safari may still, if the app is removed).
   void navigator.storage?.persist?.()
   render(<App />, root)
+  // Receipts waiting for download: now, and whenever the network comes back.
+  void fetchPending()
+  addEventListener('online', () => void fetchPending())
+  warmUp()
   if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')
 }
 

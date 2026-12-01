@@ -4,6 +4,7 @@ import { t, locale } from '../lib/i18n'
 import { partsOf, monthRange, dayKey, hhmm, ZONE, toEpoch } from '../lib/time'
 import { cleanShop } from '../lib/money'
 import { TopBar, PrivacyButton, Amount, Icon, ICONS, SnackbarHost } from '../components'
+import { importImages } from './Camera'
 
 function monthTitle(y: number, m: number): string {
   const s = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: ZONE }).format(new Date(toEpoch(y, m, 15, 12)))
@@ -88,7 +89,7 @@ export function Home({ month }: { month?: string }) {
           <PrivacyButton />
         </TopBar>
       )}
-      <main class="content">
+      <main class={isCurrent ? 'content with-fabs' : 'content'}>
         <div class="month-card" onClick={() => isCurrent && hasEarlier && navigate('/history/' + key(prev))}>
           <div class="label">{monthTitle(y, m)}</div>
           <div class="total"><Amount value={sums[0][1]} currency={sums[0][0]} /></div>
@@ -108,7 +109,19 @@ export function Home({ month }: { month?: string }) {
           <p class="center"><button class="btn outline" onClick={() => navigate('/history/' + key(prev))}>{t('earlier_months')}</button></p>
         )}
       </main>
-      {isCurrent && <button class="fab" aria-label={t('add_expense')} onClick={() => navigate('/add')}>+</button>}
+      {isCurrent && (
+        <div class="fabs">
+          <label class="fab small" aria-label={t('from_gallery')} title={t('from_gallery')}>🖼
+            <input type="file" accept="image/*" multiple hidden onChange={(e) => {
+              const f = (e.target as HTMLInputElement).files
+              if (f?.length) void importImages(f)
+              ;(e.target as HTMLInputElement).value = ''
+            }} />
+          </label>
+          <button class="fab small" aria-label={t('add_expense')} onClick={() => navigate('/add')}>+</button>
+          <button class="fab" aria-label={t('scan')} onClick={() => navigate('/scan')}><Icon d={ICONS.CAMERA} /></button>
+        </div>
+      )}
       <SnackbarHost />
     </>
   )
