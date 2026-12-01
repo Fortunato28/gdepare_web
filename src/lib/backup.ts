@@ -138,10 +138,11 @@ export async function savedCopies(): Promise<SavedCopy[]> {
 export async function bringBack(key: string): Promise<void> {
   const copy = await idb.get<Staged>('kv', key)
   if (!copy) return
+  // Nothing is deleted before both sides are safe: if the page closes halfway, both copies still exist.
   const aside = await currentData()
-  await idb.del('kv', key)
   await idb.put('kv', BEFORE + Date.now(), aside)
   await swapIn(copy)
+  await idb.del('kv', key)
 }
 
 export async function deleteCopy(key: string): Promise<void> {

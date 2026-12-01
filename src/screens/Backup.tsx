@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { TopBar, Dialog, snackbar, SnackbarHost } from '../components'
+import { TopBar, Dialog } from '../components'
 import { t, locale } from '../lib/i18n'
 import { makeExport, lastExportAt, checkExport, applyRestore, savedCopies, bringBack, deleteCopy, type Check, type SavedCopy } from '../lib/backup'
 import { ZONE } from '../lib/time'
@@ -16,6 +16,8 @@ export function Backup() {
   const [confirm, setConfirm] = useState(false)
   const [copies, setCopies] = useState<SavedCopy[]>([])
   const [confirmBack, setConfirmBack] = useState<SavedCopy | null>(null)
+  /** Shown until the screen is left: a restore or bring-back has finished. */
+  const [done, setDone] = useState(false)
   const refresh = () => { void lastExportAt().then(setLast); void savedCopies().then(setCopies) }
   useEffect(() => { refresh(); void navigator.storage?.persisted?.().then(setPersisted) }, [])
 
@@ -50,7 +52,8 @@ export function Backup() {
     if (!check || check === 'checking' || !check.ok) return
     setConfirm(false)
     setWorking(true)
-    try { await applyRestore(check.staged); setCheck(null); snackbar(t('restore_done')); refresh() } finally { setWorking(false) }
+    setDone(false)
+    try { await applyRestore(check.staged); setCheck(null); setDone(true); refresh() } finally { setWorking(false) }
   }
 
   return (
@@ -98,12 +101,13 @@ export function Backup() {
             </div>
           ))}
         </div>
+        {done && <div class="card" role="status">✅ {t('restore_done')}</div>}
         {copies.map((c) => (
           <div class="card low">
             <div>🗃️ {t('saved_copies')}</div>
             <div class="small muted">{fmtDate(c.createdAt)} · {fmtSize(c.bytes)}</div>
             <div class="inline" style={{ marginTop: 8 }}>
-              <button class="btn outline" onClick={() => setConfirmBack(c)}>{t('bring_back')}</button>
+              <button class="btn outline" disabled={working} onClick={() => setConfirmBack(c)}>{t('bring_back')}</button>
               <button class="btn danger" onClick={async () => { await deleteCopy(c.key); refresh() }}>{t('delete')}</button>
             </div>
           </div>
@@ -118,10 +122,13 @@ export function Backup() {
       {confirmBack && (
         <Dialog title={t('bring_back')} onClose={() => setConfirmBack(null)} actions={<>
           <button class="text-btn" onClick={() => setConfirmBack(null)}>{t('cancel')}</button>
-          <button class="text-btn" onClick={async () => { const c = confirmBack; setConfirmBack(null); await bringBack(c.key); snackbar(t('restore_done')); refresh() }}>{t('bring_back')}</button>
+          <button class="text-btn" onClick={async () => {
+            const c = confirmBack
+            setConfirmBack(null); setDone(false); setWorking(true)
+            try { await bringBack(c.key); setDone(true); refresh() } finally { setWorking(false) }
+          }}>{t('bring_back')}</button>
         </>}>{t('bring_back_confirm')}</Dialog>
       )}
-      <SnackbarHost />
     </>
   )
 }
