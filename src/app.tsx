@@ -17,6 +17,7 @@ import { Currencies } from './screens/Currencies'
 import { Stats } from './screens/Stats'
 import { Inbox, Uncategorized, inboxCount } from './screens/Inbox'
 import { News } from './screens/News'
+import { RecurringList, RecurringEditor } from './screens/Recurring'
 import { BottomBar, type Tab } from './components'
 import { useDb } from './lib/ui'
 
@@ -53,6 +54,7 @@ export function App() {
     case 'currencies': return <Currencies />
     case 'uncategorized': return <Uncategorized />
     case 'news': return <News />
+    case 'recurring': return p[1] ? <RecurringEditor key={route} id={p[1] === 'new' ? null : Number(p[1])} fromReceipt={params.get('from') ? Number(params.get('from')) : undefined} /> : <RecurringList />
     case 'stats': return <WithBar tab="stats"><Stats /></WithBar>
     case 'inbox': return <WithBar tab="inbox"><Inbox /></WithBar>
     case 'settings': return <Settings />

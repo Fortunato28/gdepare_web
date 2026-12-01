@@ -8,7 +8,8 @@ import { t, locale, isKey } from '../lib/i18n'
 import { cleanShop, formatQuantity } from '../lib/money'
 import { useDb, navigate, back, argb } from '../lib/ui'
 import { ZONE } from '../lib/time'
-import { retryDownload, fetchReceipt } from '../lib/capture'
+import { retryDownload, fetchReceipt, attachPhoto } from '../lib/capture'
+import { toJpeg } from '../lib/qr'
 
 function Photo({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -97,6 +98,20 @@ export function ReceiptView({ id }: { id: number }) {
           </div>
         )}
         {photos.length > 0 && <div class="card low"><div class="muted small">{t('photos')}</div>{photos.map((p) => <Photo path={p.relativePath} />)}</div>}
+        {r.deletedAt == null && (
+          <div class="inline" style={{ margin: '12px 0' }}>
+            <label class="btn outline" style={{ textAlign: 'center' }}>📷 {t('add_photo')}
+              <input type="file" accept="image/*" multiple hidden onChange={async (e) => {
+                const files = (e.target as HTMLInputElement).files
+                if (!files) return
+                for (const f of Array.from(files)) {
+                  try { const img = await createImageBitmap(f); const jpeg = await toJpeg(img); img.close(); await attachPhoto(id, jpeg, Date.now(), null, 'GALLERY') } catch { /* not a picture */ }
+                }
+              }} />
+            </label>
+            {r.recurringId == null && r.totalAmount != null && <button class="btn outline" onClick={() => navigate(`/recurring/new?from=${id}`)}>{t('make_recurring')}</button>}
+          </div>
+        )}
         <p class="center">
           {r.deletedAt == null
             ? <button class="btn danger" onClick={() => setConfirmDelete(true)}>{t('delete')}</button>

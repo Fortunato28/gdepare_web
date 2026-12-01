@@ -101,6 +101,7 @@ export function Home({ month }: { month?: string }) {
           {menu && (
             <div class="menu-back" onClick={() => setMenu(false)}>
               <div class="menu" role="menu">
+                <button role="menuitem" onClick={() => navigate('/recurring')}>🔁 {t('recurring_title')}</button>
                 <button role="menuitem" onClick={() => navigate('/trash')}>🗑️ {t('trash')}</button>
               </div>
             </div>
