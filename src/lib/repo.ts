@@ -3,6 +3,7 @@ import { all, one, run, write, lastId, scalar } from './db'
 import { normalizeName } from './serbian'
 import { converter, type Converter } from './rates'
 import { dayKey } from './time'
+import { dictionaryKey, guessShopName } from './autocat'
 
 export interface Category {
   id: number; name: string; parentId: number | null; color: number | null; icon: string | null
@@ -189,12 +190,26 @@ export function setItemCategory(itemId: number, categoryId: number): void {
   })
 }
 
-/** "✨ Auto" in manual entry: my rule for this name, else nothing yet (the dictionary comes later). */
+/** "✨ Auto" in manual entry: my rule for this name, then the product dictionary, then the shop dictionary (Android: guessByName). */
 export function guessByName(name: string): number | null {
   const n = normalizeName(name)
   if (!n) return null
   const v = scalar('SELECT categoryId FROM category_rules WHERE pattern = ? ORDER BY id DESC LIMIT 1', [n])
-  return v == null ? null : Number(v)
+  if (v != null) return Number(v)
+  const key = dictionaryKey(name)
+  if (key) {
+    const c = scalar('SELECT id FROM categories WHERE stableKey = ? AND archived = 0 LIMIT 1', [key])
+      ?? (key.includes('.') ? scalar('SELECT id FROM categories WHERE stableKey = ? AND archived = 0 LIMIT 1', [key.slice(0, key.lastIndexOf('.'))]) : null)
+    if (c != null) return Number(c)
+  }
+  const shop = guessShopName(name)
+  if (shop) {
+    const slug = shop.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+    const c = scalar(`SELECT id FROM categories WHERE archived = 0 AND (name = ? OR stableKey = ? OR stableKey LIKE '%.' || ?)
+      ORDER BY (name = ?) DESC, parentId IS NOT NULL LIMIT 1`, [shop, slug, slug, shop])
+    if (c != null) return Number(c)
+  }
+  return null
 }
 
 export function addCategory(name: string, parentId: number | null, icon: string | null, color: number | null): number {

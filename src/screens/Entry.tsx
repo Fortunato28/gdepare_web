@@ -8,6 +8,7 @@ import {
   accounts, currencies, defaultAccountId, defaultCurrency, addManual, updateExpense, receipt, itemsOf, guessByName,
 } from '../lib/repo'
 import { back } from '../lib/ui'
+import { autoCategorize } from '../lib/autocat'
 
 interface Draft { name: string; amount: string; currency: string; date: string; time: string; category: number | 'auto' | null; account: number | null }
 const DRAFT_KEY = 'gdepare.draft.add'
@@ -57,6 +58,7 @@ export function Entry({ editId }: { editId?: number }) {
     }
     if (existing) updateExpense(existing.id, input)
     else { addManual(input); localStorage.removeItem(DRAFT_KEY) }
+    void autoCategorize()
     back()
   }
 

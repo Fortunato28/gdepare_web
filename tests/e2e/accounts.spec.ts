@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/Belgrade' })
 
@@ -84,23 +83,23 @@ test('currencies: EUR shown too gives a converted month total; the main currency
   await expect(page.locator('.month-card .total')).toContainText('≈ 2 EUR')
 })
 
-test('inbox: products without a category get one in one tap (a rule); news for the web only, read when opened', async ({ page }) => {
+test('inbox: a product nothing recognises gets a category in one tap (a rule); news for the web only, read when opened', async ({ page }) => {
   await fakeNetwork(page)
-  await page.route(/gdepare-relay/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: readFileSync('tests/fixtures/maxi_sample.json', 'utf8'), headers: { 'Access-Control-Allow-Origin': '*' } }))
-  await page.clock.setFixedTime(new Date('2026-11-28T18:00:00+01:00'))
   await page.goto('./')
-  await page.getByLabel('From photos').locator('input').setInputFiles('tests/fixtures/receipt-photo.jpg')
-  await expect(page.locator('.row').getByText('Maxi')).toBeVisible()
+  await page.getByLabel('Add expense').click()
+  await page.getByPlaceholder('What was it? (optional)').fill('Zork widget')
+  await page.locator('#amount').fill('99')
+  await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: /Inbox/ }).click()
-  await expect(page.getByText('Products without a category: 8')).toBeVisible()
+  await expect(page.getByText('Products without a category: 1')).toBeVisible()
   await expect(page.getByText('New messages: 1')).toBeVisible()
-  await page.getByText('Products without a category: 8').click()
-  await page.getByText('Dimljeni losos slajs 100g/KOM').click()
-  await page.getByRole('dialog').getByRole('button', { name: /Groceries/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /Fish/ }).click()
-  await expect(page.getByText('Dimljeni losos slajs 100g/KOM')).toHaveCount(0)
+  await page.getByText('Products without a category: 1').click()
+  await page.getByText('Zork widget').click()
+  await page.getByRole('dialog').getByRole('button', { name: /Electronics/ }).click()
+  await expect(page.getByText('Everything has a category')).toBeVisible()
+  await page.goto('./#/rules')
+  await expect(page.getByText('zork widget')).toBeVisible()
   await page.goto('./#/inbox')
-  await expect(page.getByText('Products without a category: 7')).toBeVisible()
   await page.getByText('New messages: 1').click()
   await expect(page.getByText('Hello iPhone')).toBeVisible()
   await expect(page.getByText('Update Android')).toHaveCount(0)

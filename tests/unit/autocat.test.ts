@@ -1,0 +1,60 @@
+// The same cases as the Android ProductDictionaryTest, MerchantCategoriesTest and ShopKindTest.
+import { expect, test } from 'vitest'
+import { dictionaryKey as k, guessShopName, shopKind, shopKindKey, offKey } from '../../src/lib/autocat'
+
+test('product dictionary', () => {
+  expect(k('Dimljeni losos slajs 100g')).toBe('groceries.fish_seafood')
+  expect(k('ХЛЕБ БЕЛИ 500Г')).toBe('groceries.bread_bakery')
+  expect(k('Čokolada mlečna Milka 80g')).toBe('groceries.sweets_snacks')
+  expect(k('Mleko čokoladno 0.5l')).toBe('groceries.dairy_eggs')
+  expect(k('Kisela pavlaka 20% mm')).toBe('groceries.dairy_eggs')
+  expect(k('Kisela voda Knjaz 1.5l')).toBe('groceries.drinks')
+  expect(k('Beli luk')).toBe('groceries.vegetables')
+  expect(k('Sirup malina')).toBe('groceries.drinks')
+  expect(k('Sir gauda')).toBe('groceries.dairy_eggs')
+  expect(k('Čajna peciva')).toBe('groceries.sweets_snacks')
+  expect(k('Pivo Jelen 0.5l lim')).toBe('groceries.alcohol')
+  expect(k('Pasta za zube Colgate')).toBe('personal_care.cosmetics')
+  expect(k('Deterdžent za sudove Fairy')).toBe('household_supplies.cleaning')
+  expect(k('Deterdžent Persil 2kg')).toBe('household_supplies.laundry')
+  expect(k('So morska 1kg')).toBe('groceries.spices_oils')
+  expect(k('Ostrovit Supreme Pure Creatine, 300g')).toBe('training.sports_nutrition')
+  expect(k('Whey protein vanilla')).toBe('training.sports_nutrition')
+  expect(k('XYZ 123')).toBeNull()
+  expect(k('Soja ljuspice')).toBeNull()
+})
+
+test('shop names', () => {
+  expect(guessShopName('MAXI 272')).toBe('Groceries')
+  expect(guessShopName('PROTEINI.SI SHOP USCE')).toBe('Sports nutrition')
+  expect(guessShopName('SPORTSKA AKADEMIJA KOCOV')).toBe('Training')
+  expect(guessShopName('NIS PETROL BS 123')).toBe('Fuel')
+  expect(guessShopName('7-ELEVEN PATONG')).toBe('Groceries')
+  expect(guessShopName('WOLT.COM')).toBe('Food delivery')
+  expect(guessShopName('PETAR DOO')).toBeNull()
+  expect(guessShopName('NISKA BANJA KIOSK')).toBeNull()
+})
+
+test('kind of shop', () => {
+  expect(shopKind(['Pietra Pizzeria & Cocktail Bar', 'Pietra', 'VINCERIJA D.O.O.'])).toBe('RESTAURANT')
+  expect(shopKind(['Apoteka ogranak BENU 478', 'АУ BENU'])).toBe('PHARMACY')
+  expect(shopKind(['272 Maxi', 'DELHAIZE SERBIA DOO BEOGRAD'])).toBeNull()
+  expect(shopKindKey('RESTAURANT', 'Coca cola zero 0.25')).toBe('cafes_restaurants.drinks')
+  expect(shopKindKey('RESTAURANT', 'Mortadella e pistacchi')).toBe('cafes_restaurants.restaurants')
+  expect(shopKindKey('RESTAURANT', 'Espresso')).toBe('cafes_restaurants.coffee')
+  expect(shopKindKey('RESTAURANT', 'Aperol Spritz')).toBe('cafes_restaurants.drinks')
+  expect(shopKindKey('FAST_FOOD', 'Big Mac')).toBe('cafes_restaurants.fast_food')
+  expect(shopKindKey('BAR', 'Nachos')).toBe('entertainment.bars_nightlife')
+  expect(shopKindKey('PHARMACY', 'LRP CICAPLAST BALZ.100ML')).toBeNull()
+})
+
+test('Open Food Facts tags: the most specific one decides', () => {
+  expect(offKey(['en:beverages', 'en:dairies', 'en:milks', 'en:chocolate-milks'])).toBe('groceries.dairy_eggs')
+  expect(offKey(['en:snacks', 'en:sweet-snacks', 'en:chocolates'])).toBe('groceries.sweets_snacks')
+  expect(offKey(['sr:Tunjevina'])).toBe('groceries.fish_seafood')
+  expect(offKey(['en:pestos', 'en:cooking-sauces', 'en:green-pestos'])).toBe('groceries.sauces_canned')
+  expect(offKey(['en:canned-tunas', 'en:tuna-chunks', 'en:Tunjevina'])).toBe('groceries.fish_seafood')
+  expect(offKey(['en:biscuits-and-cakes', 'en:biscuits-and-crackers', 'en:biscuits'])).toBe('groceries.sweets_snacks')
+  expect(offKey(['en:beverages', 'en:alcoholic-beverages', 'en:beers'])).toBe('groceries.alcohol')
+  expect(offKey([])).toBeNull()
+})

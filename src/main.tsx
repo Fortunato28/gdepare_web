@@ -5,6 +5,7 @@ import { fetchPending } from './lib/capture'
 import { warmUp } from './lib/qr'
 import { updateRates } from './lib/rates'
 import { refreshNews } from './lib/news'
+import { autoCategorize } from './lib/autocat'
 import { prefs, onPrefs } from './lib/prefs'
 import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
 import { App } from './app'
@@ -54,7 +55,7 @@ async function start() {
   addEventListener('online', () => void fetchPending())
   warmUp()
   // Exchange rates (today's once a day, past purchases' days) and developer news, when online.
-  const daily = () => { if (navigator.onLine) { void updateRates(); void refreshNews() } }
+  const daily = () => { if (navigator.onLine) { void updateRates(); void refreshNews() }; void autoCategorize() }
   setTimeout(daily, 1500)
   addEventListener('online', daily)
   if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')

@@ -3,6 +3,7 @@ import { all, one, run, write, lastId, scalar } from './db'
 import { idb } from './idb'
 import { normalizeName } from './serbian'
 import { parseReceipt, FiscalParseError, PARSER_VERSION, type ParsedReceipt } from './fiscal'
+import { autoCategorize } from './autocat'
 
 /** Our relay to the tax office (browsers can't read it directly). Set VITE_RELAY_URL to use your own. */
 export const RELAY = (import.meta.env.VITE_RELAY_URL as string | undefined) ?? 'https://gdepare-relay.gdepare.workers.dev'
@@ -118,6 +119,7 @@ export async function fetchReceipt(receiptId: number): Promise<FetchOutcome> {
     const stored = applyFetched(receiptId, raw.id, code, body, parsed)
     assignAccount(stored)
   })
+  void autoCategorize()
   return 'SUCCESS'
 }
 
