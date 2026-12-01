@@ -5,6 +5,8 @@ const browsers = (process.env.BROWSERS ?? 'chromium').split(',')
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  // On GitHub, failures also show as annotations on the run.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173/', reuseExistingServer: true },
   projects: browsers.map((b) => ({
