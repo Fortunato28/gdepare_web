@@ -63,5 +63,6 @@
   "entertainment.games":{"en":"Games","ru":"Игры","sr":"Игре","sr_latn":"Igre"},
   "entertainment.bars_nightlife":{"en":"Bars & nightlife","ru":"Бары и ночная жизнь","sr":"Барови и ноћни живот","sr_latn":"Barovi i noćni život"},
   "cafes_restaurants.drinks":{"en":"Drinks","ru":"Напитки","sr":"Пића","sr_latn":"Pića"},
-  "travel.accommodation":{"en":"Accommodation","ru":"Жильё","sr":"Смештај","sr_latn":"Smeštaj"}
+  "travel.accommodation":{"en":"Accommodation","ru":"Жильё","sr":"Смештај","sr_latn":"Smeštaj"},
+  "transport.car_rental":{"en":"Car rental","ru":"Аренда авто","sr":"Изнајмљивање аутомобила","sr_latn":"Iznajmljivanje automobila"}
 }
