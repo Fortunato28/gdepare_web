@@ -13,7 +13,7 @@ export function About() {
           <div class="muted small">{t('by')} · {t('version', APP_VERSION)}</div>
         </div>
         <div class="card"><p>{t('about_text')}</p><p>{t('about_data')}</p><p class="small muted">{t('install_ios')}</p></div>
-        <div class="card"><a href="https://github.com/Fortunato28/gdepare-web" target="_blank" rel="noopener">{t('source_code')}</a> · MIT</div>
+        <div class="card"><a href="https://github.com/Fortunato28/gdepare_web" target="_blank" rel="noopener">{t('source_code')}</a> · MIT</div>
       </main>
     </>
   )

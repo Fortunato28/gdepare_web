@@ -7,7 +7,7 @@ Serbian fiscal receipts. It is made for iPhone, where installing an app outside 
 possible for free: open the page in Safari, tap **Share → Add to Home Screen**, and it works like an
 app, offline, with its own icon. It works the same on Android and on computers.
 
-**Open it:** https://fortunato28.github.io/gdepare-web/
+**Open it:** https://fortunato28.github.io/gdepare_web/
 
 Your data stays on your device, in the browser's storage. See [PRIVACY.md](PRIVACY.md).
 
