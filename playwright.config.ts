@@ -7,7 +7,8 @@ export default defineConfig({
   timeout: 60_000,
   // On GitHub, failures also show as annotations on the run.
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure' },
+  // Service workers blocked: requests through one can't be faked by the tests (the relay is faked).
+  use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure', serviceWorkers: 'block' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173/', reuseExistingServer: true },
   projects: browsers.map((b) => ({
     name: b,
