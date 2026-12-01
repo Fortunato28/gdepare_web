@@ -106,6 +106,8 @@ test('rejects a file that is not an export', async ({ page }) => {
 })
 
 test('an export from the Android app opens here: tax-office receipt, products, photo', async ({ page }) => {
+  // The fixture's receipt is from 30 November 2026; the home screen shows the current month.
+  await page.clock.setFixedTime(new Date('2026-11-30T18:00:00+01:00'))
   await page.goto('./#/backup')
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/android-export.zip')
   await expect(page.getByText('1 expenses · 1 photos')).toBeVisible()
