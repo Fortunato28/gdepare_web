@@ -26,15 +26,16 @@ jobs:
         with: { name: dist, path: dist }
 
   # Safari's engine: the iPhone runs WebKit, so the same tests run there too.
+  # (On Linux: GitHub's macOS machines are often busy for longer than a run may wait.)
   webkit:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install webkit
+      - run: npx playwright install --with-deps webkit
       - run: npx playwright test
         env: { BROWSERS: webkit }
 

@@ -51,7 +51,7 @@ npx playwright install chromium
 npx playwright test  # in a browser with an iPhone-sized screen; BROWSERS=webkit for Safari's engine
 ```
 
-CI runs the browser tests in Chromium on Linux and in WebKit on macOS, then publishes `dist/` to
+CI runs the browser tests in Chromium on Linux and in WebKit (both on Linux), then publishes `dist/` to
 GitHub Pages.
 
 Regenerate the starting database after an Android schema change (in the Android repository):
