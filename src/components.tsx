@@ -14,7 +14,8 @@ export function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 }
 const CAMERA = 'M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z'
-export const ICONS = { EYE, EYE_OFF, GEAR, ARROW, CAMERA }
+const MORE = 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'
+export const ICONS = { EYE, EYE_OFF, GEAR, ARROW, CAMERA, MORE }
 
 export function TopBar({ title, backButton = true, children }: { title: ComponentChildren; backButton?: boolean; children?: ComponentChildren }) {
   return (

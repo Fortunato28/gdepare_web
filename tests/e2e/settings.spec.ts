@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test'
+
+test.use({ locale: 'en-GB', timezoneId: 'Europe/Belgrade' })
+
+test('settings: buttons on Expenses, display size, start on the camera, trash in the ⋮ menu', async ({ page }) => {
+  await page.goto('./#/settings')
+  await page.getByRole('button', { name: /Manual addition/ }).click()
+  await page.getByRole('switch', { name: /“\+” button/ }).uncheck()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('Only the 🖼 button')).toBeVisible()
+  await page.goto('./')
+  await expect(page.getByLabel('Add expense')).toHaveCount(0)
+  await expect(page.getByLabel('From photos')).toBeVisible()
+  await expect(page.getByLabel('Scan a receipt')).toBeVisible()
+
+  await page.goto('./#/settings')
+  await page.getByRole('button', { name: /Display size/ }).click()
+  await page.getByRole('slider').fill('120')
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('120%')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('zoom'))).toBe('1.2')
+
+  await page.getByRole('button', { name: /Start screen/ }).click()
+  await page.getByRole('radio', { name: /Camera/ }).click()
+  await page.goto('./')
+  await page.reload()
+  await expect(page.locator('.camera')).toBeVisible()
+  await page.getByLabel('Close').click()
+  await expect(page.locator('.month-card')).toBeVisible()
+
+  await page.getByLabel('More').click()
+  await page.getByRole('menuitem', { name: /Trash/ }).click()
+  await expect(page.getByText('The trash is empty.')).toBeVisible()
+})
+
+test('rules: a category set on a product makes a rule; changing and deleting it', async ({ page }) => {
+  // The fixture's receipt is from 30 November 2026.
+  await page.clock.setFixedTime(new Date('2026-11-30T18:00:00+01:00'))
+  await page.goto('./#/rules')
+  await expect(page.getByText(/No rules yet/)).toBeVisible()
+  await page.goto('./#/backup')
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/android-export.zip')
+  await page.getByRole('button', { name: 'Restore', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByRole('status')).toBeVisible()
+  await page.goto('./')
+  await page.locator('.row').getByText('Maxi').click()
+  await page.getByRole('button', { name: /Dairy & eggs/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Sweets & snacks/ }).click()
+  await page.goto('./#/rules')
+  const rules = page.locator('.group .list-item')
+  await expect(rules).toHaveCount(1)
+  await expect(rules.first()).toContainText('mleko 2.8% 1l')
+  await expect(rules.first()).toContainText('Sweets & snacks')
+  await rules.first().locator('button.main').click()
+  await page.getByRole('dialog').getByRole('button', { name: /Dairy & eggs/ }).click()
+  await expect(rules.first()).toContainText('Dairy & eggs')
+  await rules.first().getByLabel('Delete').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(rules).toHaveCount(0)
+})
+
+test('storage shows the space used', async ({ page }) => {
+  await page.goto('./#/storage')
+  await expect(page.getByText(/GdePare uses/)).toBeVisible()
+  await expect(page.getByText(/0 photos/)).toBeVisible()
+})
+
+test('feedback: empty is refused; the letter opens the email app with the text and device info, and counts', async ({ page }) => {
+  await page.goto('./#/feedback')
+  await expect(page.getByText('50 of 50 left this month')).toBeVisible()
+  await page.locator('main').getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('Say or type something first')).toBeVisible()
+  await page.locator('textarea').fill('The QR on Lidl receipts is not found')
+  await page.locator('main').getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('49 of 50 left this month')).toBeVisible()
+  await expect(page.locator('textarea')).toHaveValue('')
+})

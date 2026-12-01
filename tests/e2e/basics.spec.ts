@@ -102,11 +102,13 @@ test('export makes the Android zip; restoring it brings the data back', async ({
 
 test('languages rename the starter categories', async ({ page }) => {
   await go(page, './#/settings')
-  await page.getByRole('button', { name: 'Русский' }).click()
+  await page.getByRole('button', { name: /Language/ }).click()
+  await page.getByRole('radio', { name: 'Русский' }).click()
   await go(page, './#/categories')
   await expect(page.getByText('Продукты', { exact: true })).toBeVisible()
   await go(page, './#/settings')
-  await page.getByRole('button', { name: 'Srpski' }).click()
+  await page.getByRole('button', { name: /Язык/ }).click()
+  await page.getByRole('radio', { name: 'Srpski' }).click()
   await go(page, './#/categories')
   await expect(page.getByText('Namirnice', { exact: true })).toBeVisible()
 })

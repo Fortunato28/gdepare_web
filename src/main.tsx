@@ -20,6 +20,8 @@ function applyTheme() {
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0F1513' : '#F5FBF7')
+  // Display size: the whole interface bigger or smaller (Android: LocalDensity × scale).
+  document.documentElement.style.setProperty('zoom', prefs.uiScale === 1 ? '' : String(prefs.uiScale))
 }
 
 async function start() {
@@ -39,6 +41,11 @@ async function start() {
   ;(window as unknown as { gdepareSaved: () => Promise<void> }).gdepareSaved = flush
   // Ask the browser not to clear our data when space runs low (Safari may still, if the app is removed).
   void navigator.storage?.persist?.()
+  // Start screen "Camera": a fresh start opens the camera over Expenses (closing it shows the expenses).
+  if (prefs.startOnCamera && (location.hash === '' || location.hash === '#/')) {
+    history.replaceState(null, '', '#/')
+    history.pushState(null, '', '#/scan')
+  }
   render(<App />, root)
   // Receipts waiting for download: now, and whenever the network comes back.
   void fetchPending()

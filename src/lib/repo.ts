@@ -201,3 +201,28 @@ export function addCategory(name: string, parentId: number | null, icon: string 
 export function updateCategory(id: number, name: string, icon: string | null, color: number | null): void {
   write(() => run('UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ?', [name, icon, color, id]))
 }
+
+export interface Rule { id: number; pattern: string; categoryId: number; categoryName: string | null; categoryIcon: string | null; parentName: string | null }
+
+/** My rules, newest first (Android: RulesScreen). */
+export function rules(): Rule[] {
+  return all<Rule>(`SELECT r.id, r.pattern, r.categoryId, c.name AS categoryName, c.icon AS categoryIcon, p.name AS parentName
+    FROM category_rules r LEFT JOIN categories c ON c.id = r.categoryId LEFT JOIN categories p ON p.id = c.parentId
+    ORDER BY r.createdAt DESC, r.id DESC`)
+}
+
+/** Deleting a rule keeps the categories already set. */
+export function deleteRule(id: number): void {
+  write(() => run('DELETE FROM category_rules WHERE id = ?', [id]))
+}
+
+/** A rule's category changed: items that got it from the rule (or had none) follow; my manual choices stay. */
+export function setRuleCategory(id: number, categoryId: number): void {
+  write(() => {
+    const pattern = scalar('SELECT pattern FROM category_rules WHERE id = ?', [id])
+    if (pattern == null) return
+    run('UPDATE category_rules SET categoryId = ? WHERE id = ?', [categoryId, id])
+    run(`UPDATE items SET categoryId = ?, categorySource = 'RULE' WHERE normalizedName = ?
+      AND (categoryId IS NULL OR categorySource IN ('RULE', 'AUTO'))`, [categoryId, String(pattern)])
+  })
+}

@@ -9,6 +9,9 @@ import { Backup } from './screens/Backup'
 import { Trash } from './screens/Trash'
 import { About } from './screens/About'
 import { Camera } from './screens/Camera'
+import { Rules } from './screens/Rules'
+import { Storage } from './screens/Storage'
+import { Feedback } from './screens/Feedback'
 
 function useRoute(): string {
   const [h, setH] = useState(location.hash.slice(1) || '/')
@@ -38,6 +41,9 @@ export function App() {
     case 'trash': return <Trash />
     case 'about': return <About />
     case 'scan': return <Camera />
+    case 'rules': return <Rules />
+    case 'storage': return <Storage />
+    case 'feedback': return <Feedback />
     default: return <Home key="home" />
   }
 }

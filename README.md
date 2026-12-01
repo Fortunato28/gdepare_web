@@ -25,6 +25,9 @@ Both directions are tested (see below).
   and downloads when you're back online. No QR: take photos with the shutter. Pictures from the photo
   library too. The same receipt scanned twice stays one expense; scanning one from the trash brings it back.
 - Expenses for the month by day, earlier months, totals by currency
+- Settings as on Android: start screen (Expenses or Camera), which buttons Expenses shows, language,
+  theme, display size, categories, rules, storage, export & restore; trash in the ⋮ menu
+- Feedback: type or dictate, add up to 5 screenshots, sent by your own email app
 - Manual expenses: name, amount, currency, date and time, account, category grid (most used first,
   subcategories), "✨ Auto" (your rule for that name)
 - Receipt details: products, categories (changing one makes a rule, as on Android), company, photos

@@ -5,6 +5,8 @@ import { partsOf, monthRange, dayKey, hhmm, ZONE, toEpoch } from '../lib/time'
 import { cleanShop } from '../lib/money'
 import { TopBar, PrivacyButton, Amount, Icon, ICONS, SnackbarHost } from '../components'
 import { importImages } from './Camera'
+import { useState } from 'preact/hooks'
+import { prefs } from '../lib/prefs'
 
 function monthTitle(y: number, m: number): string {
   const s = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: ZONE }).format(new Date(toEpoch(y, m, 15, 12)))
@@ -59,6 +61,7 @@ export function ExpenseRow({ r }: { r: ListRow }) {
 
 export function Home({ month }: { month?: string }) {
   useDb()
+  const [menu, setMenu] = useState(false)
   const now = partsOf(Date.now())
   const [y, m] = month ? month.split('-').map(Number) : [now.y, now.m]
   const [from, to] = monthRange(y, m)
@@ -81,6 +84,14 @@ export function Home({ month }: { month?: string }) {
         <TopBar backButton={false} title={<span class="brand"><img src="./icons/icon.svg" alt="" />GdePare</span>}>
           <PrivacyButton />
           <button class="icon-btn" aria-label={t('settings')} onClick={() => navigate('/settings')}><Icon d={ICONS.GEAR} /></button>
+          <button class="icon-btn" aria-label={t('more')} onClick={() => setMenu(!menu)}><Icon d={ICONS.MORE} /></button>
+          {menu && (
+            <div class="menu-back" onClick={() => setMenu(false)}>
+              <div class="menu" role="menu">
+                <button role="menuitem" onClick={() => navigate('/trash')}>🗑️ {t('trash')}</button>
+              </div>
+            </div>
+          )}
         </TopBar>
       ) : (
         <TopBar title={monthTitle(y, m)}>
@@ -111,14 +122,14 @@ export function Home({ month }: { month?: string }) {
       </main>
       {isCurrent && (
         <div class="fabs">
-          <label class="fab small" aria-label={t('from_gallery')} title={t('from_gallery')}>🖼
+          {prefs.showGalleryButton && <label class="fab small" aria-label={t('from_gallery')} title={t('from_gallery')}>🖼
             <input type="file" accept="image/*" multiple hidden onChange={(e) => {
               const f = (e.target as HTMLInputElement).files
               if (f?.length) void importImages(f)
               ;(e.target as HTMLInputElement).value = ''
             }} />
-          </label>
-          <button class="fab small" aria-label={t('add_expense')} onClick={() => navigate('/add')}>+</button>
+          </label>}
+          {prefs.showAddButton && <button class="fab small" aria-label={t('add_expense')} onClick={() => navigate('/add')}>+</button>}
           <button class="fab" aria-label={t('scan')} onClick={() => navigate('/scan')}><Icon d={ICONS.CAMERA} /></button>
         </div>
       )}
