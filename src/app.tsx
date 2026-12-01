@@ -18,6 +18,9 @@ import { Stats } from './screens/Stats'
 import { Inbox, Uncategorized, inboxCount } from './screens/Inbox'
 import { News } from './screens/News'
 import { RecurringList, RecurringEditor } from './screens/Recurring'
+import { AiSettings } from './screens/AiSettings'
+import { Onboarding } from './screens/Onboarding'
+import { prefs } from './lib/prefs'
 import { BottomBar, type Tab } from './components'
 import { useDb } from './lib/ui'
 
@@ -41,6 +44,7 @@ export function App() {
   const route = useRoute()
   const [, setV] = useState(0)
   useEffect(() => onPrefs(() => setV((x) => x + 1)), [])
+  if (!prefs.introShown) return <Onboarding onDone={() => { prefs.introShown = true }} />
   const [path, query] = route.split('?')
   const p = path.split('/').filter(Boolean)
   const params = new URLSearchParams(query ?? '')
@@ -54,6 +58,7 @@ export function App() {
     case 'currencies': return <Currencies />
     case 'uncategorized': return <Uncategorized />
     case 'news': return <News />
+    case 'ai': return <AiSettings />
     case 'recurring': return p[1] ? <RecurringEditor key={route} id={p[1] === 'new' ? null : Number(p[1])} fromReceipt={params.get('from') ? Number(params.get('from')) : undefined} /> : <RecurringList />
     case 'stats': return <WithBar tab="stats"><Stats /></WithBar>
     case 'inbox': return <WithBar tab="inbox"><Inbox /></WithBar>

@@ -197,3 +197,15 @@ textarea.input { resize: vertical; font: inherit; min-height: 160px; }
 .fact.wide { width: 100%; flex-direction: row; font-weight: 400; }
 .fact-emoji { font-size: 22px; }
 .share-head > :last-child { white-space: nowrap; flex: none; }
+
+/* First-launch tips. */
+.intro { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 28px); background-color: var(--bg); }
+.intro-top { align-self: stretch; display: flex; justify-content: flex-end; min-height: 44px; }
+.intro-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; max-width: 420px; }
+.intro-pic { width: 180px; height: 180px; border-radius: 90px; display: grid; place-items: center; font-size: 84px; margin-bottom: 28px; }
+.intro h1 { font-size: 28px; margin: 0 0 12px; }
+.intro p { font-size: 18px; line-height: 1.45; color: var(--on-variant); margin: 0; }
+.intro-dots { display: flex; gap: 8px; margin: 18px 0; }
+.intro-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--outline-variant); transition: width .2s; }
+.intro-dots span.on { width: 24px; }
+.intro-next { width: 100%; max-width: 420px; padding: 15px; font-size: 17px; }

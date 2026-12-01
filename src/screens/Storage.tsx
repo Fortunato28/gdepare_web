@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
-import { TopBar } from '../components'
+import { TopBar, Dialog } from '../components'
+import { prefs } from '../lib/prefs'
+import { cleanupCandidates, cleanUpPhotos } from '../lib/photoCleanup'
 import { t } from '../lib/i18n'
 import { idb } from '../lib/idb'
 import { navigate } from '../lib/ui'
@@ -12,6 +14,10 @@ interface Usage { db: number; photos: number; photoBytes: number; quota: number 
 /** Space used (Android: Settings → Storage). Photos are never deleted here. */
 export function Storage() {
   const [u, setU] = useState<Usage | null>(null)
+  const [keep, setKeep] = useState(prefs.photoKeepMonths)
+  const [confirm, setConfirm] = useState(false)
+  const [done, setDone] = useState<number | null>(null)
+  const [tick, setTick] = useState(0)
   useEffect(() => {
     void (async () => {
       const db = (await idb.get<Uint8Array>('kv', 'finance.db'))?.length ?? 0
@@ -25,7 +31,8 @@ export function Storage() {
       const persisted = (await navigator.storage?.persisted?.().catch(() => false)) ?? false
       setU({ db, photos, photoBytes, quota: est?.quota ?? null, persisted })
     })()
-  }, [])
+  }, [tick])
+  const old = keep > 0 ? cleanupCandidates(keep).length : 0
   return (
     <>
       <TopBar title={t('storage')} />
@@ -40,6 +47,15 @@ export function Storage() {
               </tbody></table>
               {u.quota != null && <p class="muted small">{t('storage_quota', fmtSize(u.quota))}</p>}
             </div>
+            <div class="card">
+              <div>{t('keep_photos')}</div>
+              <div class="segmented" style={{ margin: '8px 0' }}>
+                {[0, 1, 3, 6, 12].map((m) => <button class={keep === m ? 'on' : ''} onClick={() => { prefs.photoKeepMonths = m; setKeep(m) }}>{m === 0 ? t('keep_forever') : t('keep_months', m)}</button>)}
+              </div>
+              <p class="muted small">{t('keep_photos_hint')}</p>
+              {keep > 0 && <button class="btn outline" disabled={old === 0} onClick={() => setConfirm(true)}>{t('clean_up_now')} ({old})</button>}
+              {done != null && <p class="muted small">{t('photos_deleted', done)}</p>}
+            </div>
             <p class="small muted">⚠️ {t('storage_warning')}{u.persisted ? ' ' + t('storage_persisted') : ''}</p>
             <Group>
               <MenuRow emoji="📦" color={0xFF5C6BC0} title={t('export_restore')} sub={t('export_sub')} onClick={() => navigate('/backup')} />
@@ -47,6 +63,13 @@ export function Storage() {
           </>
         )}
       </main>
+      {confirm && (
+        <Dialog title={t('clean_up_now')} onClose={() => setConfirm(false)} actions={<>
+          <button class="text-btn" onClick={() => { setConfirm(false); navigate('/backup') }}>{t('export_first')}</button>
+          <button class="text-btn" onClick={() => setConfirm(false)}>{t('cancel')}</button>
+          <button class="text-btn" style={{ color: 'var(--error)' }} onClick={async () => { setConfirm(false); setDone(await cleanUpPhotos(keep)); setTick(tick + 1) }}>{t('delete')}</button>
+        </>}>{t('clean_up_confirm', old)}</Dialog>
+      )}
     </>
   )
 }

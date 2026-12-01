@@ -7,6 +7,7 @@ import { all, one, run, write, scalar } from './db'
 import { toLatin } from './serbian'
 import productDictionary from '../data/product-dictionary.json'
 import merchantDictionary from '../data/merchant-categories.json'
+import { aiSettings, categorize, pauseAfter } from './ai'
 
 // ---- Built-in dictionary (the same data as on Android) ----
 
@@ -50,6 +51,8 @@ export function guessShopName(merchant: string): string | null {
 }
 
 export type ShopKind = 'RESTAURANT' | 'FAST_FOOD' | 'CAFE' | 'DELIVERY' | 'BAR' | 'PHARMACY'
+/** The word given to the AI (never the shop's name). */
+const KIND_HINT: Record<ShopKind, string> = { RESTAURANT: 'restaurant', FAST_FOOD: 'fast food place', CAFE: 'cafe', DELIVERY: 'food delivery', BAR: 'bar', PHARMACY: 'pharmacy' }
 const KIND_BY_GUESS: Record<string, ShopKind> = {
   'Restaurants': 'RESTAURANT', 'Fast food': 'FAST_FOOD', 'Coffee': 'CAFE', 'Food delivery': 'DELIVERY', 'Bars & nightlife': 'BAR', 'Pharmacy': 'PHARMACY',
 }
@@ -191,7 +194,7 @@ function stableKeyOf(categoryId: number): string {
 let running: Promise<number> | null = null
 
 /** Gives every item without a category a guess. Returns how many got one. One run at a time. */
-export function autoCategorize(online = navigator.onLine): Promise<number> {
+export function autoCategorize(online = navigator.onLine, forceAi = false): Promise<number> {
   running ??= (async () => {
     keyCache.clear()
     let done = 0
@@ -265,6 +268,44 @@ export function autoCategorize(online = navigator.onLine): Promise<number> {
       const name = guessShopName(item.name)
       const c = name ? categoryByName(name) : null
       if (c != null) { changes.push([item.id, c, false]); done++; handled.add(item.id) }
+    }
+    // AI for the rest, by name: cached answers first, then one request per 40 new names (only names are sent,
+    // plus the kind of shop as a hint; my own earlier choices go along as examples).
+    const ask = new Map<string, Item[]>()
+    if (aiSettings.enabled) {
+      for (const item of afterOff) {
+        if (handled.has(item.id) || !item.normalizedName) continue
+        const cached = one<{ categoryKey: string | null }>("SELECT categoryKey FROM products WHERE normalizedName = ? AND source = 'AI' LIMIT 1", [item.normalizedName])
+        if (cached) { if (set(item, cached.categoryKey)) handled.add(item.id); continue }
+        ask.set(item.normalizedName, [...(ask.get(item.normalizedName) ?? []), item])
+      }
+      if (ask.size && online && (forceAi || Date.now() >= aiSettings.pausedUntil)) {
+        const cats = all<{ k: string; label: string }>(`SELECT c.stableKey AS k, CASE WHEN p.id IS NULL THEN c.name ELSE p.name || ' › ' || c.name END AS label
+          FROM categories c LEFT JOIN categories p ON p.id = c.parentId WHERE c.stableKey IS NOT NULL AND c.archived = 0 ORDER BY c.stableKey`).map((c): [string, string] => [c.k, c.label])
+        const examples = all<{ n: string; k: string }>(`SELECT r.pattern AS n, COALESCE(c.stableKey, p.stableKey) AS k FROM category_rules r
+          JOIN categories c ON c.id = r.categoryId LEFT JOIN categories p ON p.id = c.parentId
+          WHERE r.pattern NOT LIKE 'wallet:%' AND COALESCE(c.stableKey, p.stableKey) IS NOT NULL
+          AND EXISTS (SELECT 1 FROM items i JOIN receipts x ON x.id = i.receiptId WHERE i.normalizedName = r.pattern AND x.status = 'FETCHED')
+          ORDER BY r.createdAt DESC LIMIT 60`).map((e): [string, string] => [e.n, e.k])
+        const entries = [...ask]
+        try {
+          for (let i = 0; i < entries.length; i += 40) {
+            const batch = entries.slice(i, i + 40)
+            const answers = await categorize(batch.map(([, items]) => {
+              const kind = kinds.get(items[0].receiptId)
+              return items[0].name + (kind ? ` (bought at a ${KIND_HINT[kind]})` : '')
+            }), cats, examples)
+            write(() => batch.forEach(([name, items], j) => run("INSERT INTO products (normalizedName, source, categoryKey, productName, updatedAt) VALUES (?, 'AI', ?, ?, ?)",
+              [name, answers.get(j) ?? null, items[0].name, Date.now()])))
+            batch.forEach(([, items], j) => items.forEach((it) => { if (set(it, answers.get(j) ?? null)) handled.add(it.id) }))
+          }
+          aiSettings.lastStatus = `OK: ${ask.size} product(s) asked`
+          aiSettings.pausedUntil = 0
+        } catch (e) {
+          aiSettings.pausedUntil = Date.now() + pauseAfter(e)
+          aiSettings.lastStatus = 'Error: ' + (e instanceof Error ? e.message : String(e))
+        }
+      }
     }
     // Still unknown from a pharmacy: a pharmacy purchase.
     for (const item of afterOff) {

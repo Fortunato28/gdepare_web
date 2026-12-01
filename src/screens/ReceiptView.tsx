@@ -9,6 +9,7 @@ import { cleanShop, formatQuantity } from '../lib/money'
 import { useDb, navigate, back, argb } from '../lib/ui'
 import { ZONE } from '../lib/time'
 import { retryDownload, fetchReceipt, attachPhoto } from '../lib/capture'
+import { readPhotos, isReading, onReading, confirmReading } from '../lib/photoReading'
 import { toJpeg } from '../lib/qr'
 
 function Photo({ path }: { path: string }) {
@@ -28,6 +29,9 @@ export function ReceiptView({ id }: { id: number }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [pickingAccount, setPickingAccount] = useState(false)
+  const [readError, setReadError] = useState<string | null>(null)
+  const [readingNow, setReadingNow] = useState(isReading(id))
+  useEffect(() => onReading(() => setReadingNow(isReading(id))), [id])
   if (!r) return <TopBar title={t('receipt')} />
   const items = itemsOf(id)
   const store = storeOf(id)
@@ -65,7 +69,26 @@ export function ReceiptView({ id }: { id: number }) {
             </button>
           </div>
         )}
-        {r.status === 'NO_QR' && <div class="card low small muted">{t('no_qr_text')}</div>}
+        {(r.status === 'NO_QR' || r.status === 'RECOGNIZED') && r.deletedAt == null && (
+          <div class="card low">
+            {readingNow ? (
+              <><div>{t('reading_now')}</div><div class="progress" style={{ marginTop: 8 }} /></>
+            ) : (
+              <>
+                <div class="small">{r.status === 'RECOGNIZED' ? t('read_from_photo') : t('not_read_yet')}</div>
+                {readError && <div class="err">{readError}</div>}
+                <div class="inline" style={{ marginTop: 8 }}>
+                  {r.status === 'RECOGNIZED' && <button class="btn" onClick={() => confirmReading(id)}>{t('looks_right')}</button>}
+                  <button class="btn outline" onClick={async () => {
+                    setReadError(null)
+                    const o = await readPhotos(id, true)
+                    if (o === 'NO_MODELS') setReadError(t('ocr_models_failed'))
+                  }}>{t(r.status === 'RECOGNIZED' ? 'read_again' : 'read_text')}</button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
         {items.length > 0 && (
           <div class="card low">
             <div class="muted small">{t('items')}</div>

@@ -31,6 +31,14 @@ export const prefs = {
   /** Size of the whole interface, 0.75–1.4 (Android: AppSettings.uiScale). */
   get uiScale(): number { const v = Number(get('uiScale', 1)); return v >= 0.75 && v <= 1.4 ? v : 1 },
   set uiScale(v: number) { set('uiScale', v); fire() },
+  /** The first-launch tips were shown. */
+  get introShown(): boolean { return get('introShown', false) },
+  set introShown(v: boolean) { set('introShown', v); fire() },
+  /** Receipt photos kept for this many months (0 = forever, the default). */
+  get photoKeepMonths(): number { return get('photoKeepMonths', 0) },
+  set photoKeepMonths(v: number) { set('photoKeepMonths', v); fire() },
+  get lastCleanupMonth(): string { return get('lastCleanupMonth', '') },
+  set lastCleanupMonth(v: string) { set('lastCleanupMonth', v) },
   /** Feedback sent this month (limit 50, as on Android). */
   get feedbackMonth(): string { return get('feedbackMonth', '') },
   set feedbackMonth(v: string) { set('feedbackMonth', v) },

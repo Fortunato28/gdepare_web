@@ -88,6 +88,7 @@ export function Settings() {
         <Group>
           <MenuRow emoji="🏷️" color={0xFF66BB6A} title={t('categories')} sub={t('categories_sub')} onClick={() => navigate('/categories')} />
           <MenuRow emoji="📐" color={0xFF26A69A} title={t('rules')} sub={t('rules_sub')} onClick={() => navigate('/rules')} />
+          <MenuRow emoji="✨" color={0xFFAB47BC} title={t('ai_title')} sub={t('ai_sub')} onClick={() => navigate('/ai')} />
         </Group>
         <Group>
           <MenuRow emoji="💱" color={0xFF42A5F5} title={t('currencies')} sub={t('currencies_sub')} onClick={() => navigate('/currencies')} />

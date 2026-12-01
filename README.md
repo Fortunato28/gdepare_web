@@ -20,31 +20,34 @@ Both directions are tested (see below).
 
 ## What works
 
+Almost everything the Android app does, with the same data:
+
 - **Scanning receipts:** the camera finds the receipt's QR code and takes the picture by itself; the
   receipt is downloaded from the tax office (products, VAT, shop, company, payment); offline it waits
-  and downloads when you're back online. No QR: take photos with the shutter. Pictures from the photo
-  library too. The same receipt scanned twice stays one expense; scanning one from the trash brings it back.
-- Expenses for the month by day, earlier months, totals by currency
-- Settings as on Android: start screen (Expenses or Camera), which buttons Expenses shows, language,
-  theme, display size, categories, rules, storage, export & restore; trash in the ⋮ menu
-- Feedback: type or dictate, add up to 5 screenshots, sent by your own email app
-- Manual expenses: name, amount, currency, date and time, account, category grid (most used first,
-  subcategories), "✨ Auto" (your rule for that name)
-- Receipt details: products, categories (changing one makes a rule, as on Android), company, photos
-- Categories: add, rename, icon, colour, subcategories
-- Trash (nothing is deleted for good), privacy mode (amounts blurred), English / Russian / Serbian
-  (Cyrillic and Latin), dark and light theme
-- Export and restore in the Android format; the replaced data is kept aside and can be brought back
+  and downloads when you're back online. Pictures from the photo library too. The same receipt scanned
+  twice stays one expense; scanning one from the trash brings it back.
+- **Receipts without a working QR code:** the text is read on the device (Tesseract, the same parser as on
+  Android); if that reading is poor and you set up AI with your own key, the AI reads the photo. A second
+  photo of the same receipt joins the first.
+- **Automatic categories:** the kind of shop, the built-in dictionary (the Android one), the shared
+  catalog, Open Food Facts by barcode, and optionally AI with your own key; your rules always win
+- **Bottom bar as on Android:** Expenses · Accounts · Scan · Stats · Inbox
+- **Accounts** with balances, corrections and currencies; **currencies and exchange rates** (totals in
+  your main currency, converted at each purchase's day rate)
+- **Statistics:** week / month / year / dates, comparison and pace, spending over time, categories
+  (with subcategories), what you buy and price changes, shops, accounts, cash or card, days of the week,
+  the when-you-spend heat map, recurring per month, VAT, biggest purchases
+- **Recurring expenses:** added when the app is opened (missed dates are caught up once); "Make recurring" on a receipt
+- **Inbox:** products without a category (one tap makes a rule), receipts that need a look, news
+- Manual expenses with "✨ Auto"; receipt details (products, categories, account, company, photos, add photo)
+- Settings as on Android; feedback by email (typed or dictated, with screenshots); first-launch tips
+- Trash, privacy mode, English / Russian / Serbian (Cyrillic and Latin), dark and light theme, display size
+- Export and restore in the Android format; photo cleanup by age (optional)
 - Works offline (service worker)
 
-## Coming next
-
-Statistics, exchange rates, accounts,
-recurring expenses, automatic categories (dictionary, shared catalog, AI with your own key), reading
-receipts from photos.
-
-**Not possible on iPhone, in any app:** catching card payments from wallet notifications (iOS doesn't
-let apps read other apps' notifications) and notifications at a set time.
+**Not possible on iPhone, in any app:** catching card payments from wallet notifications and Booking
+emails (iOS doesn't let apps read other apps' notifications), and reminders at a set time. Recurring
+expenses are added when you open the app.
 
 ## Tax-office relay
 

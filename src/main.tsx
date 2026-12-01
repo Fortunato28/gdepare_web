@@ -7,6 +7,7 @@ import { updateRates } from './lib/rates'
 import { refreshNews } from './lib/news'
 import { autoCategorize } from './lib/autocat'
 import { createDue } from './lib/recurring'
+import { monthlyCleanup } from './lib/photoCleanup'
 import { prefs, onPrefs } from './lib/prefs'
 import { setLang, systemLang, starterRenames, lang, type Lang } from './lib/i18n'
 import { App } from './app'
@@ -52,6 +53,7 @@ async function start() {
   }
   // Recurring expenses due today or on missed days (on the web: when the app is opened, and every hour).
   createDue()
+  monthlyCleanup()
   setInterval(() => createDue(), 3600_000)
   render(<App />, root)
   // Receipts waiting for download: now, and whenever the network comes back.

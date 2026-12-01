@@ -4,6 +4,13 @@ import { back, navigate } from '../lib/ui'
 import { snackbar } from '../components'
 import { attachPhoto, fetchPending, type PhotoResult } from '../lib/capture'
 import { findQr, fiscalOf, findFiscalOnPhoto, toJpeg, type Found } from '../lib/qr'
+import { readPhotos } from '../lib/photoReading'
+import { scalar } from '../lib/db'
+
+/** A receipt still without a QR after the photos: read its text now. */
+function readIfNoQr(id: number) {
+  if (scalar('SELECT status FROM receipts WHERE id = ?', [id]) === 'NO_QR') void readPhotos(id)
+}
 
 /** What to tell after a scan (Android: the same short messages on the main screen). */
 function told(r: PhotoResult, photos: number) {
@@ -33,7 +40,7 @@ export async function importImages(files: FileList | File[]): Promise<void> {
     if (qr) sessionQr = qr
     n++
   }
-  if (last) told(last, n)
+  if (last) { told(last, n); readIfNoQr(last.receiptId) }
   void fetchPending()
 }
 
@@ -54,7 +61,7 @@ export function Camera() {
   const finish = () => {
     if (done.current) return
     done.current = true
-    if (last.current) told(last.current, count.current)
+    if (last.current) { told(last.current, count.current); readIfNoQr(last.current.receiptId) }
     void fetchPending()
     navigate('/')
   }
