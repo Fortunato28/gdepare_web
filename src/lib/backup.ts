@@ -2,6 +2,7 @@
 // finance.db, receipts/<photo>, export.json, README.txt. Files from either app restore in the other.
 import { zipSync, unzipSync, type Zippable } from 'fflate'
 import { exportBytes, flush, replaceWith, sqlite, SCHEMA_VERSION } from './db'
+import { MIN_SCHEMA } from './migrate'
 import { idb } from './idb'
 
 export const APP_VERSION = '0.1.0'
@@ -77,8 +78,8 @@ export async function checkExport(zip: Uint8Array): Promise<Check> {
       const version = Number(d.exec('PRAGMA user_version')[0]?.values[0]?.[0] ?? 0)
       if (version < 1) return { ok: false, reason: 'not_backup' }
       if (version > SCHEMA_VERSION) return { ok: false, reason: 'newer' }
-      // Older schemas are migrated by the Android app only (its migrations are Kotlin code).
-      if (version < SCHEMA_VERSION) return { ok: false, reason: 'older' }
+      // Recent older schemas are migrated here like on Android; very old ones only by the Android app.
+      if (version < MIN_SCHEMA) return { ok: false, reason: 'older' }
       expenses = Number(d.exec('SELECT COUNT(*) FROM receipts WHERE deletedAt IS NULL')[0]?.values[0]?.[0] ?? 0)
     } finally {
       d.close()

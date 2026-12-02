@@ -1,12 +1,13 @@
-// The database: the same SQLite schema as the Android app (Room schema 16), run in the browser by
+// The database: the same SQLite schema as the Android app (Room schema 17), run in the browser by
 // sql.js and saved to IndexedDB after every change. A fresh install starts from template.db, which the
 // Android app's own code generates (same tables, starter data and Room identity), so an export from
 // here opens on Android and back.
+import { migrate, schemaOf } from './migrate'
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import { idb } from './idb'
 
-export const SCHEMA_VERSION = 16
+export const SCHEMA_VERSION = 17
 const KEY = 'finance.db'
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>> | null = null
@@ -29,6 +30,8 @@ export async function openDatabase(): Promise<void> {
   const saved = await idb.get<Uint8Array>('kv', KEY)
   if (saved) {
     db = new S.Database(saved)
+    // Saved by an earlier version of this app: same migrations as on Android.
+    if (schemaOf(db) < SCHEMA_VERSION && migrate(db, SCHEMA_VERSION)) await persistNow()
   } else {
     const r = await fetch(new URL('template.db', document.baseURI))
     if (!r.ok) throw new Error('template.db: HTTP ' + r.status)
@@ -146,6 +149,7 @@ export async function replaceWith(bytes: Uint8Array): Promise<void> {
   await flush()
   db?.close()
   db = new S.Database(bytes)
+  migrate(db, SCHEMA_VERSION)
   await persistNow()
   version++
   replacedListeners.forEach((l) => l())
