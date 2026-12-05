@@ -119,13 +119,16 @@ export function computeStats(o: {
     : [...group(rows.filter((r) => topLevel(r.src.categoryId) === o.drillCategory), (r) => r.src.categoryId)].map(([id, rs]) => shareOf(id, rs, false))
   ).sort((a, b) => b.amount - a.amount)
 
-  const byItem = group(rows.filter((r) => r.src.normalizedName != null && !r.src.normalizedName.startsWith('wallet:')), (r) => r.src.normalizedName!)
+  // Every expense counts, typed by hand too: receipt items by normalised name, the rest by the name as written.
+  const itemKey = (r: Row) =>
+    r.src.normalizedName != null && !r.src.normalizedName.startsWith('wallet:') ? r.src.normalizedName : r.src.name.trim().toLowerCase().replace(/\s+/g, ' ')
+  const byItem = group(rows.filter((r) => itemKey(r) !== ''), itemKey)
   const topItems: TopItem[] = [...byItem.values()].map((rs) => {
     const sorted = [...rs].sort((a, b) => a.src.at - b.src.at)
     const first = sorted[0], last = sorted[sorted.length - 1]
     const change = sorted.length >= 2 && first.unitPrice > 0 ? Math.trunc((last.unitPrice - first.unitPrice) * 100 / first.unitPrice) : null
     const cat = last.src.categoryId == null ? undefined : catById.get(last.src.categoryId)
-    return { name: last.src.name, count: new Set(rs.map((r) => r.src.receiptId)).size, amount: sum(rs), priceChangePct: change, icon: cat?.icon ?? null, color: cat?.color ?? null }
+    return { name: last.src.name.trim(), count: new Set(rs.map((r) => r.src.receiptId)).size, amount: sum(rs), priceChangePct: change, icon: cat?.icon ?? null, color: cat?.color ?? null }
   })
 
   const byReceipt = group(rows, (r) => r.src.receiptId)
