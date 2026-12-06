@@ -59,13 +59,19 @@ const KIND_BY_GUESS: Record<string, ShopKind> = {
   'Restaurants': 'RESTAURANT', 'Fast food': 'FAST_FOOD', 'Coffee': 'CAFE', 'Food delivery': 'DELIVERY', 'Bars & nightlife': 'BAR', 'Pharmacy': 'PHARMACY',
 }
 
+/**
+ * The first name the shop dictionary knows decides; a delivery service (Wolt, Glovo) only when no other
+ * name is known: "Wolt market" is a grocery shop, a restaurant's receipt brought by Wolt is a restaurant's.
+ */
 export function shopKind(names: (string | null)[]): ShopKind | null {
-  for (const n of names) {
-    if (!n) continue
-    const g = guessShopName(n)
-    if (g && KIND_BY_GUESS[g]) return KIND_BY_GUESS[g]
-  }
-  return null
+  const guesses = names.flatMap((n) => { const g = n ? guessShopName(n) : null; return g ? [g] : [] })
+  const chosen = guesses.find((g) => KIND_BY_GUESS[g] !== 'DELIVERY') ?? guesses[0]
+  return chosen ? KIND_BY_GUESS[chosen] ?? null : null
+}
+
+/** The shop dictionary knows one of the names: no need to ask the AI what kind of place it is. */
+export function shopKnown(names: (string | null)[]): boolean {
+  return names.some((n) => n != null && guessShopName(n) != null)
 }
 
 const coffeeWords = /(^|[^\p{L}])(espres+o|kafa|kafe|coffee|cappuc+ino|kapu[cč]ino|latte|macchiato|makijato|americano|flat white|nescafe|turska kafa|domaća kafa)/iu
@@ -255,7 +261,7 @@ export function autoCategorize(online = navigator.onLine, forceAi = false): Prom
       kinds.set(rid, n ? shopKind([n.store, n.note, n.company]) : null)
       // The shop's name for the AI, only if I allowed it (the tax office's names; my notes never).
       const name = n ? cleanShop(n.store) ?? n.company?.trim() : null
-      if (sendNames && name) shopName.set(rid, name)
+      if (sendNames && name && !(n && shopKnown([n.store, n.note, n.company]))) shopName.set(rid, name)
     }
     // Shops the dictionary doesn't know: the AI tells what kind of place they are (asked once per shop).
     if (sendNames && aiSettings.enabled) await classifyUnknownShops(kinds, shopName, online && (forceAi || Date.now() >= aiSettings.pausedUntil))
