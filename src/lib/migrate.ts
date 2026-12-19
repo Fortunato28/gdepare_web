@@ -8,6 +8,7 @@ export const MIN_SCHEMA = 16
 /** Room's identity hash per schema version (app/schemas/…/<version>.json in the Android project). */
 const IDENTITY: Record<number, string> = {
   17: '0eb9b1383fdfe11e76d2f872918fc9a4',
+  18: '84d3aef631d6962e08a8efb926e1c29d',
 }
 
 const STEPS: Record<number, string[]> = {
@@ -23,6 +24,8 @@ const STEPS: Record<number, string[]> = {
       "ELSE 'restaurant' END " +
       "WHERE source = 'AI' AND (categoryKey LIKE 'cafes_restaurants.%' OR categoryKey LIKE 'entertainment.bars%')",
   ],
+  // 17 -> 18: products paid for someone else ("not mine"), left out of statistics.
+  18: ['ALTER TABLE `items` ADD COLUMN `notMine` INTEGER NOT NULL DEFAULT 0'],
 }
 
 export function schemaOf(d: Database): number {

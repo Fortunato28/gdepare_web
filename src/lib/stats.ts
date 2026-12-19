@@ -54,7 +54,7 @@ export function statItems(): StatItemRow[] {
     i.unitPrice, i.totalAmount, i.vatRateBp, i.categoryId, r.currency, r.type, r.source, s.name AS storeName, m.name AS merchantName,
     r.note, r.accountId, r.paymentMethod
     FROM items i JOIN receipts r ON r.id = i.receiptId LEFT JOIN stores s ON s.id = r.storeId LEFT JOIN merchants m ON m.id = s.merchantId
-    WHERE r.deletedAt IS NULL`)
+    WHERE r.deletedAt IS NULL AND i.notMine = 0`)
 }
 
 export interface Bucket { label: string; from: string; amount: number }

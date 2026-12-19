@@ -7,7 +7,7 @@ import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import { idb } from './idb'
 
-export const SCHEMA_VERSION = 17
+export const SCHEMA_VERSION = 18
 const KEY = 'finance.db'
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>> | null = null
