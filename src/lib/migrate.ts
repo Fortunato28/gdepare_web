@@ -24,7 +24,7 @@ const STEPS: Record<number, string[]> = {
       "ELSE 'restaurant' END " +
       "WHERE source = 'AI' AND (categoryKey LIKE 'cafes_restaurants.%' OR categoryKey LIKE 'entertainment.bars%')",
   ],
-  // 17 -> 18: products paid for someone else ("not mine"), left out of statistics.
+  // 17 -> 18: products paid for someone else ("not mine"): only a mark, statistics count them as usual.
   18: ['ALTER TABLE `items` ADD COLUMN `notMine` INTEGER NOT NULL DEFAULT 0'],
 }
 

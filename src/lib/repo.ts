@@ -363,13 +363,13 @@ export function uncategorizedNames(): UncategorizedName[] {
   return all<UncategorizedName>(`SELECT i.normalizedName AS normalizedName, MIN(i.name) AS name, COUNT(*) AS count,
     SUM(i.totalAmount) AS total, MIN(r.currency) AS currency
     FROM items i JOIN receipts r ON r.id = i.receiptId
-    WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL AND i.notMine = 0
+    WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL
     GROUP BY i.normalizedName ORDER BY count DESC, total DESC`)
 }
 
 export function uncategorizedCount(): number {
   return Number(scalar(`SELECT COUNT(DISTINCT i.normalizedName) FROM items i JOIN receipts r ON r.id = i.receiptId
-    WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL AND i.notMine = 0`) ?? 0)
+    WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL`) ?? 0)
 }
 
 /** A category for a product name: my rule, applied to every item with that name not set by hand. */
